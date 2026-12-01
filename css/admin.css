@@ -921,3 +921,80 @@ select option { background: var(--bg-raised); }
     margin-right: 12px;
   }
 }
+
+/* =====================================================
+   TOURNAMENT ACTION BUTTONS
+===================================================== */
+
+.tournament-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.tournament-actions .edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  padding: 8px 13px;
+  min-height: 36px;
+
+  border: 1px solid #494547;
+  border-radius: 7px;
+
+  background: #322f30;
+  color: #f5f5f5;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.tournament-actions .edit:hover {
+  background: #454142;
+  border-color: #DAFF02;
+  color: #DAFF02;
+}
+
+.tournament-actions .edit:active {
+  transform: scale(0.97);
+}
+
+/* Delete button */
+.tournament-actions .delete-btn {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
+}
+
+.tournament-actions .delete-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+/* Disabled state */
+.tournament-actions .edit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  .tournament-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tournament-actions .edit {
+    width: 100%;
+    padding: 9px 6px;
+    font-size: 11px;
+  }
+}
