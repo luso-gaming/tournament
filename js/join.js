@@ -388,15 +388,14 @@ async function loadMorePastTournaments() {
   the next match's IDP release time.
 */
 
+
 function getMatchIdpContent(tournamentId, matches, tournament) {
   const now = Date.now();
 
   /*
-    Backward compatibility:
-    If an old tournament has no child match rows,
-    use the parent tournament's room details.
+    Backward compatibility for tournaments
+    that do not have child match records.
   */
-
   if (!matches || matches.length === 0) {
     matches = [{
       tournament_id: tournament.id,
@@ -413,95 +412,108 @@ function getMatchIdpContent(tournamentId, matches, tournament) {
     (a, b) => a.match_number - b.match_number
   );
 
-  const matchTimes = sortedMatches.map(match => {
+  /*
+    Find the first match that has not started yet.
+    Only this match will be displayed.
+  */
+  const activeIndex = sortedMatches.findIndex(match => {
     const startTime = getIndiaDateTime(
       match.match_date,
       match.start_time
     );
 
-    const releaseTime = startTime
-      ? new Date(startTime.getTime() - 10 * 60 * 1000)
-      : null;
+    // If schedule is missing, keep this match visible.
+    if (!startTime) return true;
 
-    return {
-      startTime,
-      releaseTime
-    };
+    return now < startTime.getTime();
   });
 
   /*
-    Find the latest match that has started.
-    The next match after it is the next IDP target.
+    All matches have started.
   */
-
-  let currentMatchIndex = -1;
-
-  matchTimes.forEach((item, index) => {
-    if (
-      item.startTime &&
-      now >= item.startTime.getTime()
-    ) {
-      currentMatchIndex = index;
-    }
-  });
-
-  const nextMatchIndex = currentMatchIndex + 1;
-
-  let countdownHtml = "";
-
-  if (nextMatchIndex < sortedMatches.length) {
-    const nextMatch = sortedMatches[nextMatchIndex];
-    const nextRelease = matchTimes[nextMatchIndex].releaseTime;
-
-    if (
-      nextRelease &&
-      now < nextRelease.getTime()
-    ) {
-      const matchLabel = nextMatch.match_number || nextMatchIndex + 1;
-
-      countdownHtml = `
-        <p style="color:var(--text-muted);font-size:12px;margin-top:8px;">
-          Match ${matchLabel} IDP available in:
-        </p>
-
-        <p class="idp-countdown"
-           id="idp-countdown-${tournamentId}"
-           style="font-weight:bold;color:var(--orange);">
-          ${formatIdpCountdown(nextRelease.getTime() - now)}
-        </p>
-      `;
-    }
+  if (activeIndex === -1) {
+    return `
+      <p style="font-weight:bold;">
+        All Matches Started
+      </p>
+      <p style="color:var(--text-muted);">
+        Stay tuned for results.
+      </p>
+    `;
   }
 
-  let html = "";
+  const match = sortedMatches[activeIndex];
 
-  sortedMatches.forEach((match, index) => {
-    const matchNumber = match.match_number || index + 1;
+  const matchNumber = match.match_number || activeIndex + 1;
 
-    const matchName = match.match_name
-      ? ` - ${escapeHTML(match.match_name)}`
-      : "";
+  const matchName = match.match_name
+    ? ` - ${escapeHTML(match.match_name)}`
+    : "";
 
-    const releaseTime = matchTimes[index].releaseTime;
+  const startTime = getIndiaDateTime(
+    match.match_date,
+    match.start_time
+  );
 
-    const releaseReached = releaseTime
-      ? now >= releaseTime.getTime()
-      : false;
+  // IDP is scheduled to become available 10 minutes before match start.
+  const releaseTime = startTime
+    ? startTime.getTime() - (10 * 60 * 1000)
+    : null;
 
-    const hasRoomId = Boolean(match.room_id);
-    const hasPassword = Boolean(match.room_password);
+  const hasRoomId = Boolean(match.room_id);
+  const hasPassword = Boolean(match.room_password);
 
-    html += `
-      <div class="match-idp"
-           style="margin-bottom:12px;">
+  /*
+    Case 1:
+    Future match whose IDP release time has not arrived.
+  */
+  if (releaseTime && now < releaseTime) {
 
-        <p style="font-weight:bold;margin-bottom:5px;">
+    // Match 1: show the normal waiting message.
+    if (activeIndex === 0) {
+      return `
+        <div class="match-idp">
+          <p style="font-weight:bold;margin-bottom:5px;">
+            Match ${matchNumber}${matchName}
+          </p>
+
+          <p style="color:#00d4ff;">
+            IDP will appear here.
+          </p>
+        </div>
+      `;
+    }
+
+    // Match 2 or Match 3: show countdown to its IDP release.
+    return `
+      <div class="match-idp">
+        <p style="font-weight:bold;margin-bottom:8px;">
           Match ${matchNumber}${matchName}
         </p>
-    `;
 
-    if (releaseReached && hasRoomId && hasPassword) {
-      html += `
+        <p style="color:var(--text-muted);font-size:12px;">
+          Match ${matchNumber} IDP will be available in:
+        </p>
+
+        <p class="countdown idp-countdown"
+           style="color:var(--orange);font-weight:bold;">
+          ${formatIdpCountdown(releaseTime - now)}
+        </p>
+      </div>
+    `;
+  }
+
+  /*
+    Case 2:
+    IDP release time has arrived and room details exist.
+  */
+  if (hasRoomId && hasPassword) {
+    return `
+      <div class="match-idp">
+        <p style="font-weight:bold;margin-bottom:8px;">
+          Match ${matchNumber}${matchName}
+        </p>
+
         <p>
           <strong>ID:</strong>
           ${escapeHTML(match.room_id)}
@@ -511,28 +523,26 @@ function getMatchIdpContent(tournamentId, matches, tournament) {
           <strong>PASS:</strong>
           ${escapeHTML(match.room_password)}
         </p>
-      `;
-    } else {
-      html += `
-        <p style="color:#00d4ff;">
-          IDP will appear here.
-        </p>
-      `;
-    }
-
-    if (
-      index === nextMatchIndex &&
-      countdownHtml
-    ) {
-      html += countdownHtml;
-    }
-
-    html += `
       </div>
     `;
-  });
+  }
 
-  return html;
+  /*
+    Case 3:
+    IDP release time has arrived, but admin
+    has not published the room details yet.
+  */
+  return `
+    <div class="match-idp">
+      <p style="font-weight:bold;margin-bottom:5px;">
+        Match ${matchNumber}${matchName}
+      </p>
+
+      <p style="color:#00d4ff;">
+        IDP will appear here.
+      </p>
+    </div>
+  `;
 }
 
 /* ───────────────────────────
