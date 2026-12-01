@@ -392,6 +392,72 @@
     </div>
   </div>
 
+
+  <!-- EDIT INDIVIDUAL MATCH MODAL -->
+  <div id="modalEditMatch" class="modal-overlay" style="display:none;">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <div class="modal-title">✏️ Edit Match Details</div>
+        <button class="modal-close" data-modal="modalEditMatch">✕</button>
+      </div>
+
+      <div class="modal-body form-grid">
+        <input type="hidden" id="editMatchId" />
+
+        <div class="field">
+          <label>Match Name</label>
+          <input type="text" id="editMatchName" />
+        </div>
+
+        <div class="field">
+          <label>Map</label>
+          <select id="editMatchMap">
+            <option value="Erangel">Erangel</option>
+            <option value="Miramar">Miramar</option>
+            <option value="Rondo">Rondo</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="editMatchDate" />
+          </div>
+          <div class="field">
+            <label>Time</label>
+            <input type="time" id="editMatchTime" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Room ID</label>
+          <input type="text" id="editMatchRoomId" />
+        </div>
+
+        <div class="field">
+          <label>Room Password</label>
+          <input type="text" id="editMatchRoomPassword" />
+        </div>
+
+        <div class="field">
+          <label>Match Status</label>
+          <select id="editMatchStatus">
+            <option value="upcoming">Upcoming</option>
+            <option value="live">Live</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel modal-close" data-modal="modalEditMatch">Cancel</button>
+        <button id="saveEditMatch" class="btn-primary">Save Match</button>
+      </div>
+    </div>
+  </div>
+
+
+  
   <!-- EDIT STATUS MODAL -->
   <div id="modalEditStatus" class="modal-overlay" style="display:none;">
     <div class="modal modal-sm">

@@ -1,3 +1,4 @@
+
 import { supabase } from "/js/supabase.js";
 
 /* =====================================================
@@ -18,7 +19,6 @@ function getLocalDateString(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 }
 
@@ -28,10 +28,7 @@ function parseLocalDateTime(dateValue, timeValue) {
   const [year, month, day] = dateValue.split("-").map(Number);
   const [hour, minute, second = 0] = timeValue.split(":").map(Number);
 
-  if (
-    !year || !month || !day ||
-    Number.isNaN(hour) || Number.isNaN(minute)
-  ) {
+  if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) {
     return null;
   }
 
@@ -40,6 +37,12 @@ function parseLocalDateTime(dateValue, timeValue) {
 
 function showError(message) {
   alert(message);
+}
+
+function statusColor(status) {
+  if (status === "live") return "#4ade80";
+  if (status === "completed") return "#9b9aa3";
+  return "#DAFF02";
 }
 
 /* =====================================================
@@ -71,8 +74,7 @@ async function checkAdmin() {
   const emailElement = document.getElementById("adminEmail");
 
   if (emailElement) {
-    emailElement.textContent =
-      profile.email || session.user.email || "Admin";
+    emailElement.textContent = profile.email || session.user.email || "Admin";
   }
 
   loadTournaments();
@@ -90,30 +92,18 @@ let tournamentLoading = false;
 let tournamentFilter = "today";
 let tournamentLoadVersion = 0;
 
-const tournamentContainer =
-  document.getElementById("tournamentsContainer");
-
-const tournamentLoadingMessage =
-  document.getElementById("tournamentLoading");
-
-const tournamentEndMessage =
-  document.getElementById("tournamentEndMessage");
-
-const selectedDateWrapper =
-  document.getElementById("selectedDateWrapper");
-
-const tournamentDateInput =
-  document.getElementById("tournamentDate");
+const tournamentContainer = document.getElementById("tournamentsContainer");
+const tournamentLoadingMessage = document.getElementById("tournamentLoading");
+const tournamentEndMessage = document.getElementById("tournamentEndMessage");
+const selectedDateWrapper = document.getElementById("selectedDateWrapper");
+const tournamentDateInput = document.getElementById("tournamentDate");
 
 function getCurrentWeekRange() {
   const today = new Date();
   const monday = new Date(today);
-
   const day = monday.getDay();
 
-  monday.setDate(
-    monday.getDate() - (day === 0 ? 6 : day - 1)
-  );
+  monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1));
 
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
@@ -134,27 +124,17 @@ async function loadTournaments() {
 
   tournamentContainer.innerHTML = "";
 
-  if (tournamentEndMessage) {
-    tournamentEndMessage.hidden = true;
-  }
+  if (tournamentEndMessage) tournamentEndMessage.hidden = true;
 
   await loadMoreTournaments(tournamentLoadVersion);
 }
 
 async function loadMoreTournaments(version = tournamentLoadVersion) {
-  if (
-    tournamentLoading ||
-    !tournamentHasMore ||
-    !tournamentContainer
-  ) {
-    return;
-  }
+  if (tournamentLoading || !tournamentHasMore || !tournamentContainer) return;
 
   tournamentLoading = true;
 
-  if (tournamentLoadingMessage) {
-    tournamentLoadingMessage.hidden = false;
-  }
+  if (tournamentLoadingMessage) tournamentLoadingMessage.hidden = false;
 
   try {
     let query = supabase
@@ -166,21 +146,14 @@ async function loadMoreTournaments(version = tournamentLoadVersion) {
 
     if (tournamentFilter === "today") {
       query = query.eq("start_date", getLocalDateString());
-
     } else if (tournamentFilter === "week") {
       const week = getCurrentWeekRange();
-
-      query = query
-        .gte("start_date", week.start)
-        .lte("start_date", week.end);
-
+      query = query.gte("start_date", week.start).lte("start_date", week.end);
     } else if (tournamentFilter === "date") {
       const selectedDate = tournamentDateInput?.value;
 
       if (!selectedDate) {
-        tournamentContainer.innerHTML =
-          "<p style='padding:12px;'>Please select a date.</p>";
-
+        tournamentContainer.innerHTML = "<p style='padding:12px;'>Please select a date.</p>";
         tournamentHasMore = false;
         return;
       }
@@ -194,7 +167,6 @@ async function loadMoreTournaments(version = tournamentLoadVersion) {
     );
 
     if (version !== tournamentLoadVersion) return;
-
     if (error) throw error;
 
     if (!data || data.length === 0) {
@@ -205,23 +177,95 @@ async function loadMoreTournaments(version = tournamentLoadVersion) {
           "<p style='color:var(--text-faint);font-size:13px;padding:12px;'>No tournaments found</p>";
       }
 
-      if (tournamentEndMessage) {
-        tournamentEndMessage.hidden = false;
-      }
-
+      if (tournamentEndMessage) tournamentEndMessage.hidden = false;
       return;
     }
 
+    // Fetch every child match belonging to this page of tournaments.
+    const tournamentIds = data.map(t => t.id);
+
+    const { data: matches, error: matchesError } = await supabase
+      .from("tournament_matches")
+      .select(`
+        id,
+        tournament_id,
+        match_number,
+        match_name,
+        map,
+        match_date,
+        start_time,
+        room_id,
+        room_password,
+        status
+      `)
+      .in("tournament_id", tournamentIds)
+      .order("match_number", { ascending: true });
+
+    if (version !== tournamentLoadVersion) return;
+    if (matchesError) throw matchesError;
+
+    const matchesByTournament = new Map();
+
+    (matches || []).forEach(match => {
+      if (!matchesByTournament.has(match.tournament_id)) {
+        matchesByTournament.set(match.tournament_id, []);
+      }
+
+      matchesByTournament.get(match.tournament_id).push(match);
+    });
+
     data.forEach(t => {
+      const childMatches = matchesByTournament.get(t.id) || [];
+
       const div = document.createElement("div");
       div.className = "tournament";
 
-      const statusColor =
-        t.status === "live"
-          ? "#4ade80"
-          : t.status === "completed"
-          ? "#9b9aa3"
-          : "#DAFF02";
+      const tournamentStatusColor = statusColor(t.status);
+
+      const matchHTML = childMatches.length
+        ? childMatches.map(match => `
+          <div class="admin-match-card">
+            <div class="admin-match-heading">
+              <strong>
+                ${escapeHTML(match.match_name || `Match ${match.match_number}`)}
+              </strong>
+              <span style="color:${statusColor(match.status)};font-weight:600;">
+                ${escapeHTML((match.status || "upcoming").toUpperCase())}
+              </span>
+            </div>
+
+            <div class="details">
+              🗺 Map: ${escapeHTML(match.map || "—")}
+              &nbsp;·&nbsp;
+              📅 ${escapeHTML(match.match_date || "—")}
+              &nbsp;·&nbsp;
+              ⏰ ${escapeHTML(match.start_time || "—")}
+            </div>
+
+            <div class="details">
+              🔑 Room ID:
+              <strong>${escapeHTML(match.room_id || "—")}</strong>
+              &nbsp; Pass:
+              <strong>${escapeHTML(match.room_password || "—")}</strong>
+            </div>
+
+            <div class="tournament-actions">
+              <button
+                class="edit edit-match-btn"
+                data-match-id="${escapeHTML(match.id)}"
+              >
+                ✏️ Edit Match
+              </button>
+            </div>
+          </div>
+        `).join("")
+        : `
+          <div class="admin-match-card">
+            <div class="details">
+              No individual matches found for this tournament.
+            </div>
+          </div>
+        `;
 
       div.innerHTML = `
         <div class="details title">
@@ -229,7 +273,7 @@ async function loadMoreTournaments(version = tournamentLoadVersion) {
         </div>
 
         <div class="details">
-          📅 ${escapeHTML(t.start_date || "—")}
+          📅 Tournament Start: ${escapeHTML(t.start_date || "—")}
           &nbsp;·&nbsp;
           ⏰ ${escapeHTML(t.start_time || "—")}
         </div>
@@ -237,36 +281,33 @@ async function loadMoreTournaments(version = tournamentLoadVersion) {
         <div class="details">
           🏷 ${escapeHTML((t.type || "elite").toUpperCase())}
           &nbsp;·&nbsp;
-          <span style="color:${statusColor};font-weight:600;">
+          <span style="color:${tournamentStatusColor};font-weight:600;">
             ${escapeHTML((t.status || "upcoming").toUpperCase())}
           </span>
         </div>
 
         <div class="details">
-          🎮 Matches: ${escapeHTML(t.match_count || 1)}
+          🎮 Total Matches: ${childMatches.length || Number(t.match_count || 1)}
+          &nbsp;·&nbsp;
+          👥 Maximum Teams: ${escapeHTML(t.max_players || "—")}
         </div>
 
-        <div class="details">
-          🔑 Room ID: <strong>${escapeHTML(t.room_id || "—")}</strong>
-          &nbsp; Pass:
-          <strong>${escapeHTML(t.room_password || "—")}</strong>
+        <div class="admin-matches-container">
+          <div class="admin-matches-title">MATCH DETAILS</div>
+          ${matchHTML}
         </div>
 
         <div class="tournament-actions">
           <button class="edit edit-btn" data-id="${escapeHTML(t.id)}">
-            ✏️ Edit All
-          </button>
-
-          <button class="edit edit-room-btn" data-id="${escapeHTML(t.id)}">
-            🔑 Edit IDP
+            ✏️ Edit Tournament
           </button>
 
           <button class="edit edit-status-btn" data-id="${escapeHTML(t.id)}">
-            🔄 Status
+            🔄 Tournament Status
           </button>
 
           <button class="edit delete-btn" data-id="${escapeHTML(t.id)}">
-            🗑 Delete
+            🗑 Delete Tournament
           </button>
         </div>
       `;
@@ -288,7 +329,7 @@ async function loadMoreTournaments(version = tournamentLoadVersion) {
       tournamentContainer.insertAdjacentHTML(
         "beforeend",
         `<p style="padding:12px;color:#ef4444;">
-          Could not load tournaments. Please try again.
+          Could not load tournaments: ${escapeHTML(error.message)}
         </p>`
       );
     }
@@ -323,16 +364,11 @@ document.querySelectorAll(".filter-btn").forEach(button => {
     }
 
     if (tournamentFilter === "date" && !tournamentDateInput?.value) {
-      tournamentContainer.innerHTML =
-        "<p style='padding:12px;'>Please select a date.</p>";
-
+      tournamentContainer.innerHTML = "<p style='padding:12px;'>Please select a date.</p>";
       tournamentOffset = 0;
       tournamentHasMore = false;
 
-      if (tournamentEndMessage) {
-        tournamentEndMessage.hidden = true;
-      }
-
+      if (tournamentEndMessage) tournamentEndMessage.hidden = true;
       return;
     }
 
@@ -341,9 +377,7 @@ document.querySelectorAll(".filter-btn").forEach(button => {
 });
 
 tournamentDateInput?.addEventListener("change", () => {
-  if (tournamentDateInput.value) {
-    loadTournaments();
-  }
+  if (tournamentDateInput.value) loadTournaments();
 });
 
 /* =====================================================
@@ -355,9 +389,7 @@ window.addEventListener("scroll", () => {
     window.innerHeight + window.scrollY >=
     document.documentElement.scrollHeight - 250;
 
-  if (nearBottom) {
-    loadMoreTournaments();
-  }
+  if (nearBottom) loadMoreTournaments();
 });
 
 /* =====================================================
@@ -395,7 +427,7 @@ document.addEventListener("click", e => {
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
-    ["modalEditAll", "modalEditIDP", "modalEditStatus"]
+    ["modalEditAll", "modalEditIDP", "modalEditStatus", "modalEditMatch"]
       .forEach(closeModal);
   }
 });
@@ -405,13 +437,42 @@ document.addEventListener("keydown", e => {
 ===================================================== */
 
 tournamentContainer?.addEventListener("click", async e => {
+  const matchButton = e.target.closest(".edit-match-btn");
+
+  if (matchButton) {
+    const matchId = matchButton.dataset.matchId;
+
+    const { data, error } = await supabase
+      .from("tournament_matches")
+      .select("*")
+      .eq("id", matchId)
+      .single();
+
+    if (error || !data) {
+      showError("Could not load match details.");
+      return;
+    }
+
+    document.getElementById("editMatchId").value = data.id;
+    document.getElementById("editMatchName").value = data.match_name || "";
+    document.getElementById("editMatchMap").value = data.map || "Erangel";
+    document.getElementById("editMatchDate").value = data.match_date || "";
+    document.getElementById("editMatchTime").value = data.start_time || "";
+    document.getElementById("editMatchRoomId").value = data.room_id || "";
+    document.getElementById("editMatchRoomPassword").value = data.room_password || "";
+    document.getElementById("editMatchStatus").value = data.status || "upcoming";
+
+    openModal("modalEditMatch");
+    return;
+  }
+
   const button = e.target.closest("button[data-id]");
   if (!button) return;
 
   const id = button.dataset.id;
 
   if (button.classList.contains("delete-btn")) {
-    if (!confirm("Are you sure you want to delete this tournament?")) {
+    if (!confirm("Are you sure you want to delete this tournament? Its related records may also be affected by database constraints.")) {
       return;
     }
 
@@ -450,25 +511,6 @@ tournamentContainer?.addEventListener("click", async e => {
     openModal("modalEditAll");
   }
 
-  else if (button.classList.contains("edit-room-btn")) {
-    const { data, error } = await supabase
-      .from("tournaments")
-      .select("room_id, room_password")
-      .eq("id", id)
-      .single();
-
-    if (error || !data) {
-      showError("Could not load room details.");
-      return;
-    }
-
-    document.getElementById("editIDPId").value = id;
-    document.getElementById("editRoomID").value = data.room_id || "";
-    document.getElementById("editRoomPass").value = data.room_password || "";
-
-    openModal("modalEditIDP");
-  }
-
   else if (button.classList.contains("edit-status-btn")) {
     const { data, error } = await supabase
       .from("tournaments")
@@ -482,8 +524,7 @@ tournamentContainer?.addEventListener("click", async e => {
     }
 
     document.getElementById("editStatusId").value = id;
-    document.getElementById("editStatusTournamentName").textContent =
-      data.title || "—";
+    document.getElementById("editStatusTournamentName").textContent = data.title || "—";
 
     document.querySelectorAll('input[name="newStatus"]').forEach(radio => {
       radio.checked = radio.value === data.status;
@@ -494,7 +535,7 @@ tournamentContainer?.addEventListener("click", async e => {
 });
 
 /* =====================================================
-   SAVE EDIT ALL
+   SAVE EDIT TOURNAMENT
 ===================================================== */
 
 document.getElementById("saveEditAll")?.addEventListener("click", async () => {
@@ -524,38 +565,67 @@ document.getElementById("saveEditAll")?.addEventListener("click", async () => {
   }
 
   closeModal("modalEditAll");
-  loadTournaments();
+  await loadTournaments();
 });
 
 /* =====================================================
-   SAVE EDIT IDP
+   SAVE INDIVIDUAL MATCH
 ===================================================== */
 
-document.getElementById("saveEditIDP")?.addEventListener("click", async () => {
-  const id = document.getElementById("editIDPId").value;
-  const room = document.getElementById("editRoomID").value.trim();
-  const pass = document.getElementById("editRoomPass").value.trim();
+document.getElementById("saveEditMatch")?.addEventListener("click", async () => {
+  const id = document.getElementById("editMatchId").value;
 
-  if (!room || !pass) {
-    showError("Both Room ID and Password are required.");
+  const matchName = document.getElementById("editMatchName").value.trim();
+  const map = document.getElementById("editMatchMap").value;
+  const matchDate = document.getElementById("editMatchDate").value;
+  const startTime = document.getElementById("editMatchTime").value;
+  const roomId = document.getElementById("editMatchRoomId").value.trim();
+  const roomPassword = document.getElementById("editMatchRoomPassword").value.trim();
+  const status = document.getElementById("editMatchStatus").value;
+
+  if (!matchName || !map || !matchDate || !startTime) {
+    showError("Please complete match name, map, date and time.");
     return;
   }
 
-  const { error } = await supabase
-    .from("tournaments")
-    .update({
-      room_id: room,
-      room_password: pass
-    })
-    .eq("id", id);
+  const saveButton = document.getElementById("saveEditMatch");
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
 
-  if (error) {
-    showError(error.message);
-    return;
+  try {
+    const { error } = await supabase
+      .from("tournament_matches")
+      .update({
+        match_name: matchName,
+        map,
+        match_date: matchDate,
+        start_time: startTime,
+        room_id: roomId || null,
+        room_password: roomPassword || null,
+        status
+      })
+      .eq("id", id);
+
+    if (error) throw error;
+
+    closeModal("modalEditMatch");
+    await loadTournaments();
+
+    // Refresh the results date list if the Results section is open.
+    if (resultDateInput?.value) {
+      await loadResultTournamentsByDate(resultDateInput.value);
+    }
+
+    alert("Match details updated successfully!");
+
+  } catch (error) {
+    console.error(error);
+    showError("Could not update match: " + error.message);
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Save Match";
   }
-
-  closeModal("modalEditIDP");
-  loadTournaments();
 });
 
 /* =====================================================
@@ -564,10 +634,7 @@ document.getElementById("saveEditIDP")?.addEventListener("click", async () => {
 
 document.getElementById("saveEditStatus")?.addEventListener("click", async () => {
   const id = document.getElementById("editStatusId").value;
-
-  const selected = document.querySelector(
-    'input[name="newStatus"]:checked'
-  );
+  const selected = document.querySelector('input[name="newStatus"]:checked');
 
   if (!selected) {
     showError("Please select a status.");
@@ -585,7 +652,7 @@ document.getElementById("saveEditStatus")?.addEventListener("click", async () =>
   }
 
   closeModal("modalEditStatus");
-  loadTournaments();
+  await loadTournaments();
 });
 
 /* =====================================================
@@ -672,16 +739,9 @@ document.getElementById("tournamentForm")?.addEventListener("submit", async e =>
   const title = form.elements.namedItem("title").value.trim();
   const description = form.elements.namedItem("description").value.trim();
   const type = form.elements.namedItem("type").value;
-
-  const maxPlayers = Number(
-    form.elements.namedItem("max_players").value
-  );
-
+  const maxPlayers = Number(form.elements.namedItem("max_players").value);
   const prizePool = form.elements.namedItem("prize_pool").value.trim();
-
-  const matchCount = Number(
-    form.elements.namedItem("match_count").value
-  );
+  const matchCount = Number(form.elements.namedItem("match_count").value);
 
   const entryPointsByType = {
     elite: 0,
@@ -704,8 +764,7 @@ document.getElementById("tournamentForm")?.addEventListener("submit", async e =>
     return;
   }
 
-  const matchCards =
-    matchFieldsContainer.querySelectorAll(".match-form-card");
+  const matchCards = matchFieldsContainer.querySelectorAll(".match-form-card");
 
   if (matchCards.length !== matchCount) {
     showError("Match fields are missing. Please select the match count again.");
@@ -721,10 +780,8 @@ document.getElementById("tournamentForm")?.addEventListener("submit", async e =>
     const map = card.querySelector(".match-map").value;
     const matchDate = card.querySelector(".match-date").value;
     const startTime = card.querySelector(".match-time").value;
-
     const roomId = card.querySelector(".match-room-id").value.trim();
-    const roomPassword =
-      card.querySelector(".match-room-password").value.trim();
+    const roomPassword = card.querySelector(".match-room-password").value.trim();
 
     if (!matchDate || !startTime || !map) {
       showError(`Please complete the map, date and time for Match ${i + 1}.`);
@@ -755,33 +812,26 @@ document.getElementById("tournamentForm")?.addEventListener("submit", async e =>
   submitButton.textContent = "Creating Tournament...";
 
   try {
-    const { data, error } = await supabase.rpc(
-      "create_multi_match_tournament",
-      {
-        p_title: title,
-        p_description: description || null,
-        p_type: type,
-        p_entry_points: entryPointsByType[type],
-        p_max_players: maxPlayers,
-        p_prize_pool: prizePool || null,
-        p_season_id: null,
-        p_event_category: "tournament",
-        p_matches: matches
-      }
-    );
+    const { data, error } = await supabase.rpc("create_multi_match_tournament", {
+      p_title: title,
+      p_description: description || null,
+      p_type: type,
+      p_entry_points: entryPointsByType[type],
+      p_max_players: maxPlayers,
+      p_prize_pool: prizePool || null,
+      p_season_id: null,
+      p_event_category: "tournament",
+      p_matches: matches
+    });
 
     if (error) throw error;
-
-    if (!data) {
-      throw new Error("Tournament creation did not return an ID.");
-    }
+    if (!data) throw new Error("Tournament creation did not return an ID.");
 
     alert("Multi-match tournament created successfully!");
 
     form.reset();
     generateMatchFields();
-
-    loadTournaments();
+    await loadTournaments();
 
   } catch (error) {
     console.error("Tournament creation error:", error);
@@ -814,20 +864,9 @@ function setActiveNavigation(activeButton) {
 }
 
 function showSection(section, activeButton) {
-  if (createSection) {
-    createSection.style.display =
-      section === createSection ? "block" : "none";
-  }
-
-  if (resultSection) {
-    resultSection.style.display =
-      section === resultSection ? "block" : "none";
-  }
-
-  if (seasonSection) {
-    seasonSection.style.display =
-      section === seasonSection ? "block" : "none";
-  }
+  if (createSection) createSection.style.display = section === createSection ? "block" : "none";
+  if (resultSection) resultSection.style.display = section === resultSection ? "block" : "none";
+  if (seasonSection) seasonSection.style.display = section === seasonSection ? "block" : "none";
 
   setActiveNavigation(activeButton);
 }
@@ -872,27 +911,13 @@ function calculateTotalPoints(kills, placement) {
 ===================================================== */
 
 const resultDateInput = document.getElementById("resultDate");
-
-const resultTournamentSelect =
-  document.getElementById("resultTournamentSelect");
-
-const resultMatchSelect =
-  document.getElementById("resultMatchSelect");
-
-const resultTableBody =
-  document.querySelector("#resultTable tbody");
-
-const saveResultsButton =
-  document.getElementById("saveResultsBtn");
-
-const matchResultInfo =
-  document.getElementById("matchResultInfo");
-
-const resultLockMessage =
-  document.getElementById("resultLockMessage");
-
-const resultEmptyMessage =
-  document.getElementById("resultEmptyMessage");
+const resultTournamentSelect = document.getElementById("resultTournamentSelect");
+const resultMatchSelect = document.getElementById("resultMatchSelect");
+const resultTableBody = document.querySelector("#resultTable tbody");
+const saveResultsButton = document.getElementById("saveResultsBtn");
+const matchResultInfo = document.getElementById("matchResultInfo");
+const resultLockMessage = document.getElementById("resultLockMessage");
+const resultEmptyMessage = document.getElementById("resultEmptyMessage");
 
 let availableMatches = [];
 let selectedMatch = null;
@@ -901,40 +926,29 @@ let resultsUnlocked = false;
 let resultsClockInterval = null;
 let resultRequestVersion = 0;
 
-/* =====================================================
-   RESULTS UI HELPERS
-===================================================== */
-
 function getDirtyResultRows() {
   if (!resultTableBody) return [];
 
-  return [
-    ...resultTableBody.querySelectorAll("tr")
-  ].filter(row => row.dataset.dirty === "true");
+  return [...resultTableBody.querySelectorAll("tr")]
+    .filter(row => row.dataset.dirty === "true");
 }
 
 function updateSaveButtonState() {
   if (!saveResultsButton) return;
 
-  const hasDirtyRows = getDirtyResultRows().length > 0;
-
   saveResultsButton.disabled =
-    !resultsUnlocked || !hasDirtyRows;
+    !resultsUnlocked || getDirtyResultRows().length === 0;
 }
 
 function clearResultTable(message = "No match selected.") {
-  if (resultTableBody) {
-    resultTableBody.innerHTML = "";
-  }
+  if (resultTableBody) resultTableBody.innerHTML = "";
 
   if (resultEmptyMessage) {
     resultEmptyMessage.textContent = message;
     resultEmptyMessage.hidden = false;
   }
 
-  if (saveResultsButton) {
-    saveResultsButton.disabled = true;
-  }
+  if (saveResultsButton) saveResultsButton.disabled = true;
 
   currentResultRows = [];
 }
@@ -951,9 +965,7 @@ function updateResultLockState() {
   if (!selectedMatch) {
     resultsUnlocked = false;
 
-    if (resultLockMessage) {
-      resultLockMessage.hidden = false;
-    }
+    if (resultLockMessage) resultLockMessage.hidden = false;
 
     updateSaveButtonState();
     return;
@@ -964,20 +976,14 @@ function updateResultLockState() {
     selectedMatch.start_time
   );
 
-  resultsUnlocked = Boolean(
-    startDateTime && new Date() >= startDateTime
-  );
+  resultsUnlocked = Boolean(startDateTime && new Date() >= startDateTime);
 
-  if (resultLockMessage) {
-    resultLockMessage.hidden = resultsUnlocked;
-  }
+  if (resultLockMessage) resultLockMessage.hidden = resultsUnlocked;
 
   setResultInputsDisabled(!resultsUnlocked);
 
   if (matchResultInfo) {
-    const dateTimeText =
-      `${selectedMatch.match_date} ${selectedMatch.start_time}`;
-
+    const dateTimeText = `${selectedMatch.match_date} ${selectedMatch.start_time}`;
     const statusText = resultsUnlocked
       ? "RESULT ENTRY UNLOCKED"
       : "WAITING FOR MATCH START";
@@ -990,15 +996,12 @@ function updateResultLockState() {
 }
 
 function startResultClock() {
-  if (resultsClockInterval) {
-    clearInterval(resultsClockInterval);
-  }
+  if (resultsClockInterval) clearInterval(resultsClockInterval);
 
   updateResultLockState();
 
   resultsClockInterval = setInterval(() => {
-    if (!selectedMatch) return;
-    updateResultLockState();
+    if (selectedMatch) updateResultLockState();
   }, 1000);
 }
 
@@ -1034,23 +1037,18 @@ async function loadResultTournamentsByDate(date) {
   }
 
   if (resultMatchSelect) {
-    resultMatchSelect.innerHTML =
-      '<option value="">Select match</option>';
-
+    resultMatchSelect.innerHTML = '<option value="">Select match</option>';
     resultMatchSelect.disabled = true;
   }
 
   if (resultTournamentSelect) {
-    resultTournamentSelect.innerHTML =
-      '<option value="">Loading tournaments...</option>';
+    resultTournamentSelect.innerHTML = '<option value="">Loading tournaments...</option>';
   }
 
   if (!date) {
     if (resultTournamentSelect) {
-      resultTournamentSelect.innerHTML =
-        '<option value="">Select tournament</option>';
+      resultTournamentSelect.innerHTML = '<option value="">Select tournament</option>';
     }
-
     return;
   }
 
@@ -1077,8 +1075,7 @@ async function loadResultTournamentsByDate(date) {
     console.error("Could not load matches:", error);
 
     if (resultTournamentSelect) {
-      resultTournamentSelect.innerHTML =
-        '<option value="">Could not load tournaments</option>';
+      resultTournamentSelect.innerHTML = '<option value="">Could not load tournaments</option>';
     }
 
     showError("Could not load matches: " + error.message);
@@ -1089,23 +1086,19 @@ async function loadResultTournamentsByDate(date) {
 
   if (availableMatches.length === 0) {
     if (resultTournamentSelect) {
-      resultTournamentSelect.innerHTML =
-        '<option value="">No tournaments on this date</option>';
+      resultTournamentSelect.innerHTML = '<option value="">No tournaments on this date</option>';
     }
 
     clearResultTable("No matches scheduled for this date.");
 
     if (matchResultInfo) {
-      matchResultInfo.textContent =
-        "No matches found for the selected date.";
+      matchResultInfo.textContent = "No matches found for the selected date.";
     }
 
     return;
   }
 
-  const tournamentIds = [
-    ...new Set(availableMatches.map(match => match.tournament_id))
-  ];
+  const tournamentIds = [...new Set(availableMatches.map(match => match.tournament_id))];
 
   const { data: tournaments, error: tournamentError } = await supabase
     .from("tournaments")
@@ -1121,10 +1114,7 @@ async function loadResultTournamentsByDate(date) {
   }
 
   const tournamentMap = new Map(
-    (tournaments || []).map(tournament => [
-      tournament.id,
-      tournament
-    ])
+    (tournaments || []).map(tournament => [tournament.id, tournament])
   );
 
   const orderedTournaments = tournamentIds
@@ -1132,14 +1122,12 @@ async function loadResultTournamentsByDate(date) {
     .filter(Boolean);
 
   if (resultTournamentSelect) {
-    resultTournamentSelect.innerHTML =
-      '<option value="">Select tournament</option>';
+    resultTournamentSelect.innerHTML = '<option value="">Select tournament</option>';
 
     orderedTournaments.forEach(tournament => {
       const option = document.createElement("option");
       option.value = tournament.id;
       option.textContent = tournament.title;
-
       resultTournamentSelect.appendChild(option);
     });
   }
@@ -1147,10 +1135,8 @@ async function loadResultTournamentsByDate(date) {
   if (orderedTournaments.length === 1) {
     resultTournamentSelect.value = orderedTournaments[0].id;
     loadMatchesForTournament(orderedTournaments[0].id);
-
   } else if (matchResultInfo) {
-    matchResultInfo.textContent =
-      "Select a tournament to see its scheduled matches.";
+    matchResultInfo.textContent = "Select a tournament to see its scheduled matches.";
   }
 }
 
@@ -1170,12 +1156,11 @@ function loadMatchesForTournament(tournamentId) {
 
   if (!resultMatchSelect) return;
 
-  const matches = availableMatches.filter(
-    match => match.tournament_id === tournamentId
-  );
+  const matches = availableMatches
+    .filter(match => match.tournament_id === tournamentId)
+    .sort((a, b) => a.match_number - b.match_number);
 
-  resultMatchSelect.innerHTML =
-    '<option value="">Select match</option>';
+  resultMatchSelect.innerHTML = '<option value="">Select match</option>';
 
   if (matches.length === 0) {
     resultMatchSelect.disabled = true;
@@ -1198,10 +1183,8 @@ function loadMatchesForTournament(tournamentId) {
   if (matches.length === 1) {
     resultMatchSelect.value = matches[0].id;
     loadMatchResults(matches[0].id);
-
   } else if (matchResultInfo) {
-    matchResultInfo.textContent =
-      "Select the match whose results you want to enter.";
+    matchResultInfo.textContent = "Select the match whose results you want to enter.";
   }
 }
 
@@ -1213,8 +1196,7 @@ async function loadMatchResults(matchId) {
   resultRequestVersion++;
   const requestVersion = resultRequestVersion;
 
-  selectedMatch =
-    availableMatches.find(match => match.id === matchId) || null;
+  selectedMatch = availableMatches.find(match => match.id === matchId) || null;
 
   clearResultTable("Loading registered teams...");
 
@@ -1227,32 +1209,23 @@ async function loadMatchResults(matchId) {
 
   const tournamentId = selectedMatch.tournament_id;
 
-  const { data: participants, error: participantsError } =
-    await supabase
-      .from("participants")
-      .select("user_id, slot_number")
-      .eq("tournament_id", tournamentId)
-      .order("slot_number", { ascending: true });
+  const { data: participants, error: participantsError } = await supabase
+    .from("participants")
+    .select("user_id, slot_number")
+    .eq("tournament_id", tournamentId)
+    .order("slot_number", { ascending: true });
 
   if (requestVersion !== resultRequestVersion) return;
 
   if (participantsError) {
     console.error(participantsError);
-
     clearResultTable("Could not load registered teams.");
-
-    showError(
-      "Could not load participants: " + participantsError.message
-    );
-
+    showError("Could not load participants: " + participantsError.message);
     return;
   }
 
   if (!participants || participants.length === 0) {
-    clearResultTable(
-      "No registered teams found for this tournament."
-    );
-
+    clearResultTable("No registered teams found for this tournament.");
     return;
   }
 
@@ -1267,13 +1240,8 @@ async function loadMatchResults(matchId) {
 
   if (profilesError) {
     console.error(profilesError);
-
     clearResultTable("Could not load team profiles.");
-
-    showError(
-      "Could not load profiles: " + profilesError.message
-    );
-
+    showError("Could not load profiles: " + profilesError.message);
     return;
   }
 
@@ -1294,44 +1262,23 @@ async function loadMatchResults(matchId) {
 
   if (resultsError) {
     console.error(resultsError);
-
     clearResultTable("Could not load existing match results.");
-
-    showError(
-      "Could not load results: " + resultsError.message
-    );
-
+    showError("Could not load results: " + resultsError.message);
     return;
   }
 
-  const profileMap = new Map(
-    (profiles || []).map(profile => [
-      profile.id,
-      profile
-    ])
-  );
-
-  const resultMap = new Map(
-    (savedResults || []).map(result => [
-      result.user_id,
-      result
-    ])
-  );
+  const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  const resultMap = new Map((savedResults || []).map(result => [result.user_id, result]));
 
   currentResultRows = participants.map(participant => {
-    const profile =
-      profileMap.get(participant.user_id) || {};
-
-    const saved =
-      resultMap.get(participant.user_id) || {};
+    const profile = profileMap.get(participant.user_id) || {};
+    const saved = resultMap.get(participant.user_id) || {};
 
     return {
       user_id: participant.user_id,
       slot_number: participant.slot_number,
-      team_name:
-        saved.team_name || profile.team_name || "Unknown Team",
-      in_game_name:
-        saved.in_game_name || profile.in_game_name || "—",
+      team_name: saved.team_name || profile.team_name || "Unknown Team",
+      in_game_name: saved.in_game_name || profile.in_game_name || "—",
       kills: Number(saved.kills) || 0,
       placement: Number(saved.placement) || 0
     };
@@ -1340,9 +1287,7 @@ async function loadMatchResults(matchId) {
   renderResultRows();
   updateResultLockState();
 
-  if (resultEmptyMessage) {
-    resultEmptyMessage.hidden = true;
-  }
+  if (resultEmptyMessage) resultEmptyMessage.hidden = true;
 }
 
 /* =====================================================
@@ -1364,8 +1309,6 @@ function renderResultRows() {
 
     row.dataset.userId = player.user_id;
     row.dataset.index = index;
-
-    // A row becomes dirty only when its inputs are changed.
     row.dataset.dirty = "false";
 
     row.innerHTML = `
@@ -1396,10 +1339,7 @@ function renderResultRows() {
         />
       </td>
 
-      <td class="total">${calculateTotalPoints(
-        player.kills,
-        player.placement
-      )}</td>
+      <td class="total">${calculateTotalPoints(player.kills, player.placement)}</td>
     `;
 
     resultTableBody.appendChild(row);
@@ -1408,15 +1348,8 @@ function renderResultRows() {
     const placementInput = row.querySelector(".placement");
 
     function updateRowTotal() {
-      const kills = Math.max(
-        0,
-        parseInt(killsInput.value, 10) || 0
-      );
-
-      const placement = Math.max(
-        0,
-        parseInt(placementInput.value, 10) || 0
-      );
+      const kills = Math.max(0, parseInt(killsInput.value, 10) || 0);
+      const placement = Math.max(0, parseInt(placementInput.value, 10) || 0);
 
       row.querySelector(".total").textContent =
         calculateTotalPoints(kills, placement);
@@ -1424,7 +1357,6 @@ function renderResultRows() {
 
     function markRowDirty() {
       row.dataset.dirty = "true";
-
       updateRowTotal();
       updateSaveButtonState();
     }
@@ -1433,9 +1365,7 @@ function renderResultRows() {
     placementInput.addEventListener("input", markRowDirty);
   });
 
-  if (resultEmptyMessage) {
-    resultEmptyMessage.hidden = true;
-  }
+  if (resultEmptyMessage) resultEmptyMessage.hidden = true;
 
   updateResultLockState();
 }
@@ -1455,8 +1385,8 @@ resultTournamentSelect?.addEventListener("change", e => {
 resultMatchSelect?.addEventListener("change", e => {
   if (e.target.value) {
     loadMatchResults(e.target.value);
-
   } else {
+    resultRequestVersion++;
     selectedMatch = null;
 
     if (resultsClockInterval) {
@@ -1467,13 +1397,10 @@ resultMatchSelect?.addEventListener("change", e => {
     clearResultTable("Select a match.");
 
     if (matchResultInfo) {
-      matchResultInfo.textContent =
-        "Select a match to enter results.";
+      matchResultInfo.textContent = "Select a match to enter results.";
     }
 
-    if (resultLockMessage) {
-      resultLockMessage.hidden = false;
-    }
+    if (resultLockMessage) resultLockMessage.hidden = false;
   }
 });
 
@@ -1490,10 +1417,7 @@ saveResultsButton?.addEventListener("click", async () => {
   updateResultLockState();
 
   if (!resultsUnlocked) {
-    showError(
-      "Results entry is locked until the match start time."
-    );
-
+    showError("Results entry is locked until the match start time.");
     return;
   }
 
@@ -1506,7 +1430,6 @@ saveResultsButton?.addEventListener("click", async () => {
 
   const matchId = selectedMatch.id;
   const tournamentId = selectedMatch.tournament_id;
-
   const resultPayload = [];
 
   for (const row of dirtyRows) {
@@ -1519,11 +1442,8 @@ saveResultsButton?.addEventListener("click", async () => {
       return;
     }
 
-    const killsInput = row.querySelector(".kills");
-    const placementInput = row.querySelector(".placement");
-
-    const kills = Number(killsInput.value);
-    const placement = Number(placementInput.value);
+    const kills = Number(row.querySelector(".kills").value);
+    const placement = Number(row.querySelector(".placement").value);
 
     if (
       !Number.isInteger(kills) ||
@@ -1532,10 +1452,7 @@ saveResultsButton?.addEventListener("click", async () => {
       placement < 0 ||
       placement > 16
     ) {
-      showError(
-        `Invalid kills or placement for ${player.team_name}.`
-      );
-
+      showError(`Invalid kills or placement for ${player.team_name}.`);
       return;
     }
 
@@ -1553,7 +1470,6 @@ saveResultsButton?.addEventListener("click", async () => {
   }
 
   const originalButtonText = saveResultsButton.textContent;
-
   saveResultsButton.disabled = true;
   saveResultsButton.textContent = "Saving...";
 
@@ -1566,17 +1482,11 @@ saveResultsButton?.addEventListener("click", async () => {
 
     if (error) throw error;
 
-    alert(
-      `${resultPayload.length} team result(s) saved successfully!`
-    );
-
-    // Reload the selected match after saving.
-    // Saved rows will return as clean rows.
+    alert(`${resultPayload.length} team result(s) saved successfully!`);
     await loadMatchResults(matchId);
 
   } catch (error) {
     console.error("Saving match results failed:", error);
-
     showError("Error saving results: " + error.message);
 
   } finally {
@@ -1599,8 +1509,7 @@ document.getElementById("logoutBtn")?.addEventListener("click", async () => {
 ===================================================== */
 
 async function loadSeasonData() {
-  const { error: updateError } =
-    await supabase.rpc("update_season_status");
+  const { error: updateError } = await supabase.rpc("update_season_status");
 
   if (updateError) {
     console.error("Season status update error:", updateError);
@@ -1612,18 +1521,14 @@ async function loadSeasonData() {
     .eq("status", "current")
     .maybeSingle();
 
-  if (currentError) {
-    console.error(currentError);
-  }
+  if (currentError) console.error(currentError);
 
-  const currentSeasonElement =
-    document.getElementById("currentSeason");
+  const currentSeasonElement = document.getElementById("currentSeason");
 
   if (currentSeasonElement) {
-    currentSeasonElement.textContent =
-      current
-        ? `${current.name} (${current.season_code})\n${current.start_date} → ${current.end_date}`
-        : "No active season";
+    currentSeasonElement.textContent = current
+      ? `${current.name} (${current.season_code})\n${current.start_date} → ${current.end_date}`
+      : "No active season";
   }
 
   const { data: upcoming, error } = await supabase
@@ -1637,17 +1542,13 @@ async function loadSeasonData() {
     return;
   }
 
-  const select =
-    document.getElementById("upcomingSeasonSelect");
-
+  const select = document.getElementById("upcomingSeasonSelect");
   if (!select) return;
 
   select.innerHTML = "";
 
   if (!upcoming || upcoming.length === 0) {
-    select.innerHTML =
-      '<option value="">No upcoming seasons</option>';
-
+    select.innerHTML = '<option value="">No upcoming seasons</option>';
     return;
   }
 
@@ -1655,7 +1556,6 @@ async function loadSeasonData() {
     const option = document.createElement("option");
     option.value = season.id;
     option.textContent = season.name;
-
     select.appendChild(option);
   });
 }
@@ -1704,8 +1604,7 @@ document.getElementById("createSeasonBtn")?.addEventListener("click", async () =
 ===================================================== */
 
 document.getElementById("setUpcomingBtn")?.addEventListener("click", async () => {
-  const seasonId =
-    document.getElementById("upcomingSeasonSelect").value;
+  const seasonId = document.getElementById("upcomingSeasonSelect").value;
 
   if (!seasonId) {
     showError("Select an upcoming season.");
