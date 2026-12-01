@@ -17,6 +17,8 @@ let pastLoading = false;
 
 const IST_OFFSET_MINUTES = 330;
 const COUNTDOWN_INTERVALS = new Map();
+const IDP_UPDATE_INTERVALS = new Map();
+const IDP_REFRESH_INTERVALS = new Map();
 
 /* ───────────────────────────
    HELPERS
@@ -33,10 +35,7 @@ function getBannerByType(type) {
 }
 
 /*
-  Convert tournament date/time into a real timestamp
-  using India Standard Time (UTC+05:30).
-
-  This avoids depending on the player's browser timezone.
+  Convert date/time into a timestamp using IST.
 */
 function getIndiaDateTime(date, time) {
   if (!date || !time) return null;
@@ -62,7 +61,6 @@ function getIndiaDateTime(date, time) {
     return null;
   }
 
-  // IST is UTC + 05:30
   const utcTimestamp = Date.UTC(
     year,
     month - 1,
@@ -76,7 +74,9 @@ function getIndiaDateTime(date, time) {
 }
 
 function formatIndiaDateTime(date) {
-  if (!date || isNaN(date.getTime())) return "Schedule unavailable";
+  if (!date || isNaN(date.getTime())) {
+    return "Schedule unavailable";
+  }
 
   return date.toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -89,7 +89,31 @@ function formatIndiaDateTime(date) {
   });
 }
 
-/* Batch-fetch participant counts */
+function formatIdpCountdown(milliseconds) {
+  const totalSeconds = Math.max(
+    0,
+    Math.floor(milliseconds / 1000)
+  );
+
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (days > 0) {
+    return `${days}d ${hours}h ${minutes}m`;
+  }
+
+  return [
+    String(hours).padStart(2, "0"),
+    String(minutes).padStart(2, "0"),
+    String(seconds).padStart(2, "0")
+  ].join(":");
+}
+
+/* ───────────────────────────
+   PARTICIPANT COUNTS
+─────────────────────────── */
 
 async function getParticipantCounts(tournamentIds) {
   const counts = {};
@@ -112,6 +136,50 @@ async function getParticipantCounts(tournamentIds) {
   });
 
   return counts;
+}
+
+/* ───────────────────────────
+   MULTI-MATCH DATA
+─────────────────────────── */
+
+async function getTournamentMatches(tournamentIds) {
+  const matchesByTournament = {};
+
+  if (!tournamentIds.length) {
+    return matchesByTournament;
+  }
+
+  const { data, error } = await supabase
+    .from("tournament_matches")
+    .select(`
+      id,
+      tournament_id,
+      match_number,
+      match_name,
+      map,
+      match_date,
+      start_time,
+      room_id,
+      room_password,
+      status
+    `)
+    .in("tournament_id", tournamentIds)
+    .order("match_number", { ascending: true });
+
+  if (error) {
+    console.error("Tournament matches error:", error);
+    return matchesByTournament;
+  }
+
+  (data || []).forEach(match => {
+    if (!matchesByTournament[match.tournament_id]) {
+      matchesByTournament[match.tournament_id] = [];
+    }
+
+    matchesByTournament[match.tournament_id].push(match);
+  });
+
+  return matchesByTournament;
 }
 
 /* ───────────────────────────
@@ -214,11 +282,23 @@ async function loadActiveTournaments() {
     return;
   }
 
-  const counts = await getParticipantCounts(data.map(t => t.id));
+  const tournamentIds = data.map(t => t.id);
+
+  const [counts, matchesByTournament] = await Promise.all([
+    getParticipantCounts(tournamentIds),
+    getTournamentMatches(tournamentIds)
+  ]);
 
   data.forEach(t => {
     const playerCount = counts[t.id] || 0;
-    const card = buildTournamentCard(t, playerCount);
+
+    const matches = matchesByTournament[t.id] || [];
+
+    const card = buildTournamentCard(
+      t,
+      playerCount,
+      matches
+    );
 
     container.appendChild(card);
   });
@@ -267,7 +347,8 @@ async function loadMorePastTournaments() {
 
     data.forEach(t => {
       const playerCount = counts[t.id] || 0;
-      const card = buildTournamentCard(t, playerCount);
+
+      const card = buildTournamentCard(t, playerCount, []);
 
       allPastCards.push({
         element: card,
@@ -295,19 +376,267 @@ async function loadMorePastTournaments() {
 }
 
 /* ───────────────────────────
+   MATCH IDP DISPLAY
+─────────────────────────── */
+
+/*
+  Each match has an IDP release time:
+  10 minutes before its scheduled start.
+
+  The first match is handled before it starts.
+  After a match starts, the countdown targets
+  the next match's IDP release time.
+*/
+
+function getMatchIdpContent(tournamentId, matches, tournament) {
+  const now = Date.now();
+
+  /*
+    Backward compatibility:
+    If an old tournament has no child match rows,
+    use the parent tournament's room details.
+  */
+
+  if (!matches || matches.length === 0) {
+    matches = [{
+      tournament_id: tournament.id,
+      match_number: 1,
+      match_name: "Match 1",
+      match_date: tournament.start_date,
+      start_time: tournament.start_time,
+      room_id: tournament.room_id,
+      room_password: tournament.room_password
+    }];
+  }
+
+  const sortedMatches = [...matches].sort(
+    (a, b) => a.match_number - b.match_number
+  );
+
+  const matchTimes = sortedMatches.map(match => {
+    const startTime = getIndiaDateTime(
+      match.match_date,
+      match.start_time
+    );
+
+    const releaseTime = startTime
+      ? new Date(startTime.getTime() - 10 * 60 * 1000)
+      : null;
+
+    return {
+      startTime,
+      releaseTime
+    };
+  });
+
+  /*
+    Find the latest match that has started.
+    The next match after it is the next IDP target.
+  */
+
+  let currentMatchIndex = -1;
+
+  matchTimes.forEach((item, index) => {
+    if (
+      item.startTime &&
+      now >= item.startTime.getTime()
+    ) {
+      currentMatchIndex = index;
+    }
+  });
+
+  const nextMatchIndex = currentMatchIndex + 1;
+
+  let countdownHtml = "";
+
+  if (nextMatchIndex < sortedMatches.length) {
+    const nextMatch = sortedMatches[nextMatchIndex];
+    const nextRelease = matchTimes[nextMatchIndex].releaseTime;
+
+    if (
+      nextRelease &&
+      now < nextRelease.getTime()
+    ) {
+      const matchLabel = nextMatch.match_number || nextMatchIndex + 1;
+
+      countdownHtml = `
+        <p style="color:var(--text-muted);font-size:12px;margin-top:8px;">
+          Match ${matchLabel} IDP available in:
+        </p>
+
+        <p class="idp-countdown"
+           id="idp-countdown-${tournamentId}"
+           style="font-weight:bold;color:var(--orange);">
+          ${formatIdpCountdown(nextRelease.getTime() - now)}
+        </p>
+      `;
+    }
+  }
+
+  let html = "";
+
+  sortedMatches.forEach((match, index) => {
+    const matchNumber = match.match_number || index + 1;
+
+    const matchName = match.match_name
+      ? ` - ${escapeHTML(match.match_name)}`
+      : "";
+
+    const releaseTime = matchTimes[index].releaseTime;
+
+    const releaseReached = releaseTime
+      ? now >= releaseTime.getTime()
+      : false;
+
+    const hasRoomId = Boolean(match.room_id);
+    const hasPassword = Boolean(match.room_password);
+
+    html += `
+      <div class="match-idp"
+           style="margin-bottom:12px;">
+
+        <p style="font-weight:bold;margin-bottom:5px;">
+          Match ${matchNumber}${matchName}
+        </p>
+    `;
+
+    if (releaseReached && hasRoomId && hasPassword) {
+      html += `
+        <p>
+          <strong>ID:</strong>
+          ${escapeHTML(match.room_id)}
+        </p>
+
+        <p>
+          <strong>PASS:</strong>
+          ${escapeHTML(match.room_password)}
+        </p>
+      `;
+    } else {
+      html += `
+        <p style="color:#00d4ff;">
+          IDP will appear here.
+        </p>
+      `;
+    }
+
+    if (
+      index === nextMatchIndex &&
+      countdownHtml
+    ) {
+      html += countdownHtml;
+    }
+
+    html += `
+      </div>
+    `;
+  });
+
+  return html;
+}
+
+/* ───────────────────────────
+   IDP LIVE UPDATER
+─────────────────────────── */
+
+/*
+  Update countdown every second.
+
+  Fetch match details every 15 seconds so that
+  newly shared IDPs appear without a page reload.
+*/
+
+function startMatchIdpUpdater(tournament, initialMatches) {
+  const tournamentId = tournament.id;
+
+  const section = document.getElementById(
+    `idp-section-${tournamentId}`
+  );
+
+  if (!section) return;
+
+  if (IDP_UPDATE_INTERVALS.has(tournamentId)) {
+    clearInterval(IDP_UPDATE_INTERVALS.get(tournamentId));
+  }
+
+  if (IDP_REFRESH_INTERVALS.has(tournamentId)) {
+    clearInterval(IDP_REFRESH_INTERVALS.get(tournamentId));
+  }
+
+  let matches = initialMatches || [];
+
+  function updateDisplay() {
+    const currentSection = document.getElementById(
+      `idp-section-${tournamentId}`
+    );
+
+    if (!currentSection) return;
+
+    currentSection.innerHTML = getMatchIdpContent(
+      tournamentId,
+      matches,
+      tournament
+    );
+  }
+
+  updateDisplay();
+
+  const updateInterval = setInterval(() => {
+    updateDisplay();
+  }, 1000);
+
+  IDP_UPDATE_INTERVALS.set(
+    tournamentId,
+    updateInterval
+  );
+
+  const refreshInterval = setInterval(async () => {
+    const { data, error } = await supabase
+      .from("tournament_matches")
+      .select(`
+        id,
+        tournament_id,
+        match_number,
+        match_name,
+        map,
+        match_date,
+        start_time,
+        room_id,
+        room_password,
+        status
+      `)
+      .eq("tournament_id", tournamentId)
+      .order("match_number", { ascending: true });
+
+    if (error) {
+      console.error("IDP refresh error:", error);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      matches = data;
+    }
+
+    updateDisplay();
+  }, 15000);
+
+  IDP_REFRESH_INTERVALS.set(
+    tournamentId,
+    refreshInterval
+  );
+}
+
+/* ───────────────────────────
    TOURNAMENT CARD
 ─────────────────────────── */
 
-function buildTournamentCard(t, playerCount) {
+function buildTournamentCard(t, playerCount, matches = []) {
   const maxPlayers = t.max_players ?? 16;
   const isCompleted = t.status === "completed";
 
   /*
-    IMPORTANT:
-    Registration timing uses the PARENT tournament's
-    start_date and start_time.
-
-    It does NOT use individual match schedules.
+    Registration uses the parent tournament schedule.
+    Individual IDPs use child match schedules.
   */
 
   const startDateTime = getIndiaDateTime(
@@ -342,8 +671,18 @@ function buildTournamentCard(t, playerCount) {
   let buttonText = "Join Tournament";
   let idpContent = "";
 
-  if (!startDateTime) {
+  if (userJoined && !isCompleted) {
+    buttonDisabled = !isLive;
+    buttonText = isLive ? "Watch Live" : "Joined ✓";
+
+    idpContent = getMatchIdpContent(
+      t.id,
+      matches,
+      t
+    );
+  } else if (!startDateTime) {
     buttonDisabled = true;
+
     idpContent =
       `<p style="color:var(--danger);">Schedule unavailable</p>`;
   } else if (isBeforeJoin) {
@@ -353,6 +692,7 @@ function buildTournamentCard(t, playerCount) {
       <p class="countdown"
          id="timer-${t.id}">
       </p>
+
       <p style="color:var(--text-muted);font-size:12px;">
         Registration opens 20 minutes before tournament
       </p>
@@ -374,33 +714,12 @@ function buildTournamentCard(t, playerCount) {
       `<p style="color:var(--danger);">Registration Closed</p>`;
   }
 
-  if (userJoined && !isLive) {
+  if (isLive && !userJoined && !isCompleted) {
     buttonDisabled = true;
-    buttonText = "Joined ✓";
+    buttonText = "Registration Closed";
 
-    if (!t.room_id || !t.room_password) {
-      idpContent =
-        `<p style="color:#00d4ff;">Room details will appear here.</p>`;
-    } else {
-      idpContent = `
-        <p><strong>ID:</strong> ${escapeHTML(t.room_id)}</p>
-        <p><strong>PASS:</strong> ${escapeHTML(t.room_password)}</p>
-      `;
-    }
-  }
-
-  if (isLive) {
-    if (userJoined) {
-      buttonDisabled = false;
-      buttonText = "Watch Live";
-      idpContent =
-        `<p style="color:var(--orange);font-weight:bold;">Registration Closed</p>`;
-    } else {
-      buttonDisabled = true;
-      buttonText = "Registration Closed";
-      idpContent =
-        `<p style="color:var(--danger);">Tournament Started</p>`;
-    }
+    idpContent =
+      `<p style="color:var(--danger);">Tournament Started</p>`;
   }
 
   if (isCompleted) {
@@ -469,7 +788,8 @@ function buildTournamentCard(t, playerCount) {
               }
             </div>
 
-            <div class="idp">
+            <div class="idp"
+                 id="idp-section-${t.id}">
               ${idpContent}
             </div>
 
@@ -486,6 +806,7 @@ function buildTournamentCard(t, playerCount) {
   `;
 
   card.querySelector("h2").textContent = t.title || "";
+
   card.querySelector(".description").textContent =
     t.description || "";
 
@@ -512,9 +833,16 @@ function buildTournamentCard(t, playerCount) {
       "background:#1e90ff;color:#fff;border:none;";
   }
 
-  // Countdown until registration opens
-  if (isBeforeJoin) {
+  // Registration countdown
+  if (isBeforeJoin && !userJoined) {
     startCountdown(t.id, joinOpenTime);
+  }
+
+  // Update IDP and countdown for joined users
+  if (userJoined && !isCompleted) {
+    requestAnimationFrame(() => {
+      startMatchIdpUpdater(t, matches);
+    });
   }
 
   return card;
@@ -535,7 +863,7 @@ function escapeHTML(value) {
 }
 
 /* ───────────────────────────
-   COUNTDOWN
+   REGISTRATION COUNTDOWN
 ─────────────────────────── */
 
 function startCountdown(tournamentId, joinOpenTime) {
@@ -544,7 +872,6 @@ function startCountdown(tournamentId, joinOpenTime) {
 
     if (!el) return;
 
-    // Prevent duplicate intervals for the same tournament
     if (COUNTDOWN_INTERVALS.has(tournamentId)) {
       clearInterval(COUNTDOWN_INTERVALS.get(tournamentId));
     }
@@ -686,7 +1013,6 @@ async function handleJoinClick(btn) {
     return;
   }
 
-  // RPC can return a rejection message without a SQL error.
   if (data !== "Joined Successfully") {
     alert(data || "Unable to join tournament.");
 
