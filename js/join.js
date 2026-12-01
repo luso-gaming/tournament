@@ -414,8 +414,8 @@ if (tournament.type === "pro" && (profile.points || 0) < 100) {
   return;
 }
 
-if (tournament.type === "legend" && (profile.points || 0) < 250) {
-  alert("You need at least 250 points to join Legend tournaments.");
+if (tournament.type === "legend" && (profile.points || 0) < 200) {
+  alert("You need at least 200 points to join Legend tournaments.");
   return;
 }
 
