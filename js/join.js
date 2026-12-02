@@ -718,19 +718,17 @@ function buildTournamentCard(t, playerCount, matches = []) {
     idpContent =
       `<p style="color:var(--danger);">Tournament Full</p>`;
   } else if (isLive && !userJoined) {
-    buttonDisabled = true;
+  buttonDisabled = false;
+  buttonText = "Watch Live";
 
-    idpContent =
-      `<p style="color:var(--danger);">Registration Closed</p>`;
-  }
+  idpContent =
+    `<p style="color:var(--text-muted);">Tournament Started</p>`;
+}
 
   if (isLive && !userJoined && !isCompleted) {
-    buttonDisabled = true;
-    buttonText = "Registration Closed";
-
-    idpContent =
-      `<p style="color:var(--danger);">Tournament Started</p>`;
-  }
+  buttonDisabled = false;
+  buttonText = "Watch Live";
+}
 
   if (isCompleted) {
     buttonDisabled = false;
@@ -826,7 +824,7 @@ function buildTournamentCard(t, playerCount, matches = []) {
   card.querySelector(".join-btn").textContent = buttonText;
 
   // Live → YouTube redirect
-  if (isLive && !isCompleted && userJoined) {
+  if (isLive && !isCompleted) {
     const liveBtn = card.querySelector(".join-btn");
 
     liveBtn.style.cssText =

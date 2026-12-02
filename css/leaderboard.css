@@ -427,15 +427,25 @@ body {
 .rank-3 .rank { color: var(--bronze); }
 
 /* ── Team column ── */
-.team-col { display: flex; align-items: center; gap: 8px; }
+.team-col {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
 
 .team-name {
+  display: block;
+  min-width: 0;
+  width: 100%;
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.35;
 }
 
 /* type badge */
@@ -618,5 +628,54 @@ body {
       background: rgba(255,255,255,0.03);
       border-color: rgba(255,255,255,0.1);
     }
+  }
+}
+
+/* =====================
+   MOBILE TEAM NAME WRAPPING
+===================== */
+
+@media (max-width: 599px) {
+
+  .lb-table-head,
+  .leaderboard-row {
+    grid-template-columns: 42px minmax(0, 1fr) 48px 65px;
+    column-gap: 5px;
+  }
+
+  .lb-table-head {
+    padding: 8px 10px;
+  }
+
+  .leaderboard-row {
+    padding: 12px 10px;
+    align-items: center;
+  }
+
+  .team-col {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .team-name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .rank {
+    font-size: 12px;
+  }
+
+  .kills {
+    font-size: 11px;
+  }
+
+  .totalPoint {
+    font-size: 12px;
+    white-space: nowrap;
   }
 }
