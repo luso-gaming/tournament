@@ -49,6 +49,7 @@ function statusColor(status) {
    CHECK ADMIN
 ===================================================== */
 
+
 async function checkAdmin() {
   const {
     data: { session },
@@ -60,13 +61,11 @@ async function checkAdmin() {
     return;
   }
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("role, email")
-    .eq("id", session.user.id)
-    .single();
+  const { data: isAdmin, error: adminError } = await supabase.rpc(
+    "is_authorized_admin"
+  );
 
-  if (error || !profile || profile.role !== "admin") {
+  if (adminError || isAdmin !== true) {
     window.location.href = "/";
     return;
   }
@@ -74,7 +73,7 @@ async function checkAdmin() {
   const emailElement = document.getElementById("adminEmail");
 
   if (emailElement) {
-    emailElement.textContent = profile.email || session.user.email || "Admin";
+    emailElement.textContent = session.user.email || "Admin";
   }
 
   loadTournaments();
@@ -1640,3 +1639,558 @@ document.getElementById("setUpcomingBtn")?.addEventListener("click", async () =>
 ===================================================== */
 
 checkAdmin();
+
+
+/* =====================================================
+   USER MANAGEMENT - BAN SYSTEM
+   Dynamically creates its own UI.
+   Does not replace existing admin functionality.
+===================================================== */
+
+async function initializeUserManagement() {
+  // Verify admin access before displaying User Management.
+  const { data: authorized, error: authError } =
+    await supabase.rpc("is_authorized_admin");
+
+  if (authError || authorized !== true) {
+    console.error("User Management access denied.");
+    return;
+  }
+
+  // Prevent duplicate initialization.
+  if (document.getElementById("userManagementNav")) return;
+
+  const navButton = document.createElement("button");
+  navButton.id = "userManagementNav";
+  navButton.className = "nav-btn";
+  navButton.textContent = "User Management";
+
+  // Place the new navigation button beside the existing navigation.
+  const navParent = navSeason?.parentElement ||
+    navResults?.parentElement ||
+    document.body;
+
+  navParent.appendChild(navButton);
+
+  // Add styling without changing admin.css.
+  const style = document.createElement("style");
+  style.textContent = `
+    #userManagementPanel {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0,0,0,.82);
+      display: none;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    #userManagementPanel .um-container {
+      max-width: 950px;
+      margin: 30px auto;
+      padding: 24px;
+      background: #2a2829;
+      color: #fff;
+      border-radius: 12px;
+      border: 1px solid #444;
+    }
+
+    #userManagementPanel input,
+    #userManagementPanel select,
+    #userManagementPanel textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      margin: 7px 0 14px;
+      background: #3a3738;
+      color: white;
+      border: 1px solid #555;
+      border-radius: 6px;
+    }
+
+    #userManagementPanel textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    #userManagementPanel button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 4px;
+    }
+
+    #userManagementPanel .um-primary {
+      background: #DAFF02;
+      color: #201E1F;
+    }
+
+    #userManagementPanel .um-secondary {
+      background: #444;
+      color: white;
+    }
+
+    #userManagementPanel .um-danger {
+      background: #FE572A;
+      color: white;
+    }
+
+    #userManagementPanel .um-user,
+    #userManagementPanel .um-ban {
+      background: #322f30;
+      border: 1px solid #494647;
+      border-radius: 8px;
+      padding: 14px;
+      margin: 10px 0;
+    }
+
+    #userManagementPanel .um-user {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #userManagementPanel .um-muted {
+      color: #aaa;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    #userManagementPanel .um-status {
+      color: #DAFF02;
+      font-weight: 700;
+    }
+
+    #userManagementPanel .um-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    #userManagementPanel .um-hidden {
+      display: none;
+    }
+
+    #userManagementPanel h2,
+    #userManagementPanel h3 {
+      margin-top: 20px;
+    }
+
+    @media(max-width:600px) {
+      #userManagementPanel {
+        padding: 8px;
+      }
+
+      #userManagementPanel .um-container {
+        margin: 8px auto;
+        padding: 15px;
+      }
+
+      #userManagementPanel .um-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const panel = document.createElement("div");
+  panel.id = "userManagementPanel";
+
+  panel.innerHTML = `
+    <div class="um-container">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h2 style="margin:0;">User Management</h2>
+        <button type="button" class="um-secondary" id="umClose">
+          Close
+        </button>
+      </div>
+
+      <hr style="border-color:#494647;margin:20px 0;">
+
+      <h3>Search Users</h3>
+
+      <input
+        type="search"
+        id="umSearch"
+        placeholder="Search username, email, team name or IGN"
+      >
+
+      <button type="button" class="um-primary" id="umSearchBtn">
+        Search
+      </button>
+
+      <div id="umSearchMessage" class="um-muted"></div>
+      <div id="umSearchResults"></div>
+
+      <div id="umSelectedUser" class="um-hidden">
+
+        <hr style="border-color:#494647;margin:20px 0;">
+
+        <h3>Selected User</h3>
+        <div id="umUserDetails" class="um-user"></div>
+
+        <h3>Ban User</h3>
+
+        <label for="umReason">Reason for ban</label>
+        <textarea
+          id="umReason"
+          maxlength="1000"
+          placeholder="Explain why this user is being banned..."
+        ></textarea>
+
+        <label for="umDuration">Ban Duration</label>
+        <select id="umDuration">
+          <option value="1">1 Day</option>
+          <option value="7">7 Days</option>
+          <option value="30">30 Days</option>
+          <option value="custom">Custom Expiry</option>
+          <option value="permanent">Permanent Ban</option>
+        </select>
+
+        <div id="umCustomExpiry" class="um-hidden">
+          <label for="umExpiryDate">Custom Expiry Date and Time</label>
+          <input type="datetime-local" id="umExpiryDate">
+        </div>
+
+        <button type="button" class="um-danger" id="umBanBtn">
+          Ban User
+        </button>
+
+        <div id="umBanMessage" class="um-muted"></div>
+
+        <hr style="border-color:#494647;margin:20px 0;">
+
+        <h3>Ban History</h3>
+        <div id="umBanHistory">Loading...</div>
+
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  let selectedUser = null;
+
+  const searchInput = panel.querySelector("#umSearch");
+  const searchResults = panel.querySelector("#umSearchResults");
+  const searchMessage = panel.querySelector("#umSearchMessage");
+  const selectedSection = panel.querySelector("#umSelectedUser");
+  const banHistory = panel.querySelector("#umBanHistory");
+  const banMessage = panel.querySelector("#umBanMessage");
+  const durationSelect = panel.querySelector("#umDuration");
+  const customExpiry = panel.querySelector("#umCustomExpiry");
+
+  function setMessage(element, message, isError = false) {
+    element.textContent = message;
+    element.style.color = isError ? "#ff7777" : "#DAFF02";
+  }
+
+  function formatDate(value) {
+    if (!value) return "Permanent";
+
+    return new Date(value).toLocaleString();
+  }
+
+  function getBanStatus(ban) {
+    if (ban.lifted_at) return "UNBANNED";
+
+    if (ban.expires_at && new Date(ban.expires_at) <= new Date()) {
+      return "EXPIRED";
+    }
+
+    return "ACTIVE";
+  }
+
+  function displaySelectedUser() {
+    if (!selectedUser) return;
+
+    selectedSection.classList.remove("um-hidden");
+
+    panel.querySelector("#umUserDetails").innerHTML = `
+      <div>
+        <strong>${escapeHTML(selectedUser.full_name || "Unnamed User")}</strong>
+        <div class="um-muted">${escapeHTML(selectedUser.email || "No email")}</div>
+        <div class="um-muted">Team: ${escapeHTML(selectedUser.team_name || "—")}</div>
+        <div class="um-muted">IGN: ${escapeHTML(selectedUser.in_game_name || "—")}</div>
+        <div class="um-muted">User ID: ${escapeHTML(selectedUser.id)}</div>
+      </div>
+    `;
+
+    loadUserBanHistory();
+  }
+
+  async function searchUsers() {
+    const term = searchInput.value.trim();
+
+    searchResults.innerHTML = "";
+    setMessage(searchMessage, "");
+
+    if (term.length < 2) {
+      setMessage(searchMessage, "Enter at least 2 characters.", true);
+      return;
+    }
+
+    // Prevent Supabase filter syntax from being injected into the search.
+    const safeTerm = term.replace(/[(),]/g, " ").trim();
+
+    if (!safeTerm) {
+      setMessage(searchMessage, "Invalid search term.", true);
+      return;
+    }
+
+    setMessage(searchMessage, "Searching...");
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, email, full_name, team_name, in_game_name")
+      .or(
+        `full_name.ilike.%${safeTerm}%,email.ilike.%${safeTerm}%,team_name.ilike.%${safeTerm}%,in_game_name.ilike.%${safeTerm}%`
+      )
+      .limit(20);
+
+    if (error) {
+      console.error("User search error:", error);
+      setMessage(searchMessage, error.message, true);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      setMessage(searchMessage, "No users found.");
+      return;
+    }
+
+    setMessage(searchMessage, `${data.length} user(s) found.`);
+
+    data.forEach(user => {
+      const card = document.createElement("div");
+      card.className = "um-user";
+
+      const details = document.createElement("div");
+      details.innerHTML = `
+        <strong>${escapeHTML(user.full_name || "Unnamed User")}</strong>
+        <div class="um-muted">${escapeHTML(user.email || "No email")}</div>
+        <div class="um-muted">
+          Team: ${escapeHTML(user.team_name || "—")}
+          · IGN: ${escapeHTML(user.in_game_name || "—")}
+        </div>
+      `;
+
+      const selectButton = document.createElement("button");
+      selectButton.className = "um-primary";
+      selectButton.textContent = "Select User";
+
+      selectButton.addEventListener("click", () => {
+        selectedUser = user;
+        displaySelectedUser();
+        banMessage.textContent = "";
+      });
+
+      card.append(details, selectButton);
+      searchResults.appendChild(card);
+    });
+  }
+
+  async function loadUserBanHistory() {
+    if (!selectedUser) return;
+
+    banHistory.textContent = "Loading ban history...";
+
+    const { data: bans, error } = await supabase
+      .from("user_bans")
+      .select("id, reason, created_at, expires_at, lifted_at, lifted_by")
+      .eq("user_id", selectedUser.id)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Ban history error:", error);
+      banHistory.textContent = "Could not load ban history: " + error.message;
+      return;
+    }
+
+    if (!bans || bans.length === 0) {
+      banHistory.textContent = "No ban history for this user.";
+      return;
+    }
+
+    banHistory.innerHTML = "";
+
+    bans.forEach(ban => {
+      const status = getBanStatus(ban);
+      const card = document.createElement("div");
+      card.className = "um-ban";
+
+      card.innerHTML = `
+        <div class="um-status">${status}</div>
+        <p><strong>Reason:</strong> ${escapeHTML(ban.reason)}</p>
+        <p class="um-muted">Created: ${escapeHTML(formatDate(ban.created_at))}</p>
+        <p class="um-muted">Expires: ${escapeHTML(formatDate(ban.expires_at))}</p>
+        ${
+          ban.lifted_at
+            ? `<p class="um-muted">Unbanned: ${escapeHTML(formatDate(ban.lifted_at))}</p>`
+            : ""
+        }
+        ${
+          status === "ACTIVE"
+            ? `<button type="button" class="um-danger um-unban" data-ban-id="${escapeHTML(ban.id)}">Unban User</button>`
+            : ""
+        }
+      `;
+
+      banHistory.appendChild(card);
+    });
+  }
+
+  async function banSelectedUser() {
+    if (!selectedUser) {
+      setMessage(banMessage, "Select a user first.", true);
+      return;
+    }
+
+    const reason = panel.querySelector("#umReason").value.trim();
+    const duration = durationSelect.value;
+
+    if (!reason) {
+      setMessage(banMessage, "A ban reason is required.", true);
+      return;
+    }
+
+    let expiresAt = null;
+
+    if (duration === "custom") {
+      const value = panel.querySelector("#umExpiryDate").value;
+
+      if (!value) {
+        setMessage(banMessage, "Select a custom expiry date.", true);
+        return;
+      }
+
+      const expiryDate = new Date(value);
+
+      if (Number.isNaN(expiryDate.getTime()) || expiryDate <= new Date()) {
+        setMessage(banMessage, "Expiry must be in the future.", true);
+        return;
+      }
+
+      expiresAt = expiryDate.toISOString();
+
+    } else if (duration !== "permanent") {
+      const days = Number(duration);
+      expiresAt = new Date(
+        Date.now() + days * 24 * 60 * 60 * 1000
+      ).toISOString();
+    }
+
+    const button = panel.querySelector("#umBanBtn");
+    button.disabled = true;
+    button.textContent = "Processing...";
+
+    try {
+      const { data, error } = await supabase.rpc("admin_ban_user", {
+        p_user_id: selectedUser.id,
+        p_reason: reason,
+        p_expires_at: expiresAt
+      });
+
+      if (error) throw error;
+
+      if (typeof data === "string" &&
+          /access denied|error|already banned|cannot ban/i.test(data)) {
+        throw new Error(data);
+      }
+
+      setMessage(banMessage, data || "Ban request completed.");
+      panel.querySelector("#umReason").value = "";
+      await loadUserBanHistory();
+
+    } catch (error) {
+      console.error("Ban error:", error);
+      setMessage(banMessage, error.message, true);
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Ban User";
+    }
+  }
+
+  async function unbanUser(banId, button) {
+    if (!confirm("Are you sure you want to unban this user?")) return;
+
+    button.disabled = true;
+    button.textContent = "Processing...";
+
+    try {
+      const { data, error } = await supabase.rpc("admin_unban_user", {
+        p_ban_id: banId
+      });
+
+      if (error) throw error;
+
+      if (typeof data === "string" &&
+          /access denied|error|not found|already/i.test(data)) {
+        throw new Error(data);
+      }
+
+      setMessage(banMessage, data || "Unban request completed.");
+      await loadUserBanHistory();
+
+    } catch (error) {
+      console.error("Unban error:", error);
+      setMessage(banMessage, error.message, true);
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Unban User";
+    }
+  }
+
+  // Navigation.
+  navButton.addEventListener("click", () => {
+    panel.style.display = "block";
+    navButton.classList.add("active");
+  });
+
+  function closePanel() {
+    panel.style.display = "none";
+    navButton.classList.remove("active");
+  }
+
+  panel.querySelector("#umClose").addEventListener("click", closePanel);
+
+  panel.addEventListener("click", e => {
+    if (e.target === panel) closePanel();
+  });
+
+  // Search.
+  panel.querySelector("#umSearchBtn").addEventListener("click", searchUsers);
+
+  searchInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") searchUsers();
+  });
+
+  // Ban duration.
+  durationSelect.addEventListener("change", () => {
+    customExpiry.classList.toggle(
+      "um-hidden",
+      durationSelect.value !== "custom"
+    );
+  });
+
+  // Ban.
+  panel.querySelector("#umBanBtn").addEventListener("click", banSelectedUser);
+
+  // Unban.
+  banHistory.addEventListener("click", e => {
+    const button = e.target.closest(".um-unban");
+    if (!button) return;
+
+    unbanUser(button.dataset.banId, button);
+  });
+}
+
+// Initialize the ban interface.
+initializeUserManagement();
