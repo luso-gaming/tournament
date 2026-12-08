@@ -210,15 +210,6 @@ function validateInput(team, ign) {
   return null;
 }
 
-function escapeHTML(str) {
-  return str.replace(/[&<>"']/g, m => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[m]);
-}
 
 editBtn.addEventListener("click", async () => {
 
@@ -249,70 +240,79 @@ editBtn.addEventListener("click", async () => {
     teamInput.classList.remove("hidden");
     ignInput.classList.remove("hidden");
 
+  
   } else {
-
+  
     const newTeam = teamInput.value.trim();
     const newIgn = ignInput.value.trim();
-
+  
     const validationError = validateInput(newTeam, newIgn);
-
+  
     if (validationError) {
       alert(validationError);
       return;
     }
-    
-    // 🔐 sanitize input
-    const safeTeam = escapeHTML(newTeam);
-    const safeIgn = escapeHTML(newIgn);
-
-    // 🔍 CHECK UNIQUE TEAM NAME
-    const { data: existingTeam } = await supabase
+  
+    // Check unique team name
+    const { data: existingTeam, error: checkError } = await supabase
       .from("profiles")
       .select("id")
       .eq("team_name", newTeam)
       .neq("id", userId)
       .maybeSingle();
-
+  
+    if (checkError) {
+      console.error(checkError);
+      alert("Unable to verify team name. Please try again.");
+      return;
+    }
+  
     if (existingTeam) {
       alert("Team name already taken");
       return;
     }
-
-    // 🔄 UPDATE PROFILE
+  
+    // Update profile
     editBtn.disabled = true;
     editBtn.textContent = "Saving...";
-
+  
     const { error } = await supabase
       .from("profiles")
       .update({
-        team_name: safeTeam,
-        in_game_name: safeIgn,
-        last_name_update: new Date()
+        team_name: newTeam,
+        in_game_name: newIgn
       })
       .eq("id", userId);
-
+  
     editBtn.disabled = false;
-
+  
     if (error) {
-      alert("Error updating profile");
-      console.error(error);
+      console.error("Profile update error:", error);
+  
+      if (error.message.includes("14 days")) {
+        alert(error.message);
+      } else {
+        alert("Error updating profile: " + error.message);
+      }
+  
       return;
     }
-
+  
     alert("Profile updated successfully");
-
-    // 👉 EXIT EDIT MODE
+  
+    // Exit edit mode
     editMode = false;
     editBtn.textContent = "Edit Profile";
-
+  
     teamSpan.classList.remove("hidden");
     ignSpan.classList.remove("hidden");
-
+  
     teamInput.classList.add("hidden");
     ignInput.classList.add("hidden");
-
+  
     await loadProfile();
   }
+  
 });
 
 
