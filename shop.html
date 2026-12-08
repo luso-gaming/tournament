@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,10 +35,22 @@
 
     <main class="spin-page">
         <section class="spin-card">
-            <div class="card-header">
-                <p class="card-eyebrow">Luso rewards</p>
-                <h1 class="card-title">Coin Spinner</h1>
-                <p class="card-sub">Use your earned Points to spin and win platform rewards.</p>
+
+            <div class="card-topbar">
+                <div class="card-header">
+                    <p class="card-eyebrow">Luso rewards</p>
+                    <h1 class="card-title">Coin Spinner</h1>
+                    <p class="card-sub">Use your available spins or spend Points to win platform rewards.</p>
+                </div>
+
+                <button
+                    class="history-toggle"
+                    id="historyToggle"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="historySection">
+                    History
+                </button>
             </div>
 
             <div class="balance-grid" aria-live="polite">
@@ -45,6 +58,7 @@
                     <span class="balance-label">Points</span>
                     <strong id="pointsBalance">—</strong>
                 </div>
+
                 <div class="balance-card">
                     <span class="balance-label">Rubies</span>
                     <strong id="rubiesBalance">—</strong>
@@ -52,63 +66,134 @@
             </div>
 
             <div class="spins-grid" aria-live="polite">
-                <div class="spin-count-card">
-                    <span>Weekly spins</span>
-                    <strong id="weeklySpinsText">—</strong>
-                </div>
-                <div class="spin-count-card">
-                    <span>Bonus spins</span>
-                    <strong id="bonusSpinsText">—</strong>
+                <div class="spin-count-card total-spins-card">
+                    <span>Available Spins</span>
+                    <strong id="totalSpinsText">—</strong>
                 </div>
             </div>
 
             <div class="wheel-area">
                 <div class="wheel-glow"></div>
-                <div class="pointer-wrap"><div class="pointer"></div></div>
-                <canvas id="wheelCanvas" width="320" height="320" aria-label="Coin Spinner reward wheel"></canvas>
+
+                <div class="pointer-wrap">
+                    <div class="pointer"></div>
+                </div>
+
+                <canvas
+                    id="wheelCanvas"
+                    width="320"
+                    height="320"
+                    aria-label="Coin Spinner reward wheel">
+                </canvas>
+
                 <div class="wheel-center"></div>
             </div>
 
-            <div class="spin-controls">
-                <label for="spinSource">Choose spin type</label>
-                <select id="spinSource" class="spin-source" disabled>
-                    <option value="weekly">Weekly free spin</option>
-                    <option value="bonus">Bonus spin</option>
-                    <option value="points">Use 50 Points</option>
-                </select>
-                <p class="spin-cost-note" id="spinCostNote">Checking your available spins...</p>
+            <div class="spin-actions">
+
+                <button
+                    class="spin-btn spin-with-spins"
+                    id="spinWithSpinsBtn"
+                    type="button"
+                    disabled>
+
+                    <span class="btn-text">Spin with Spins</span>
+
+                    <span class="btn-loader" id="spinsLoader" style="display:none">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                    </span>
+                </button>
+
+                <button
+                    class="spin-btn spin-with-points"
+                    id="spinWithPointsBtn"
+                    type="button"
+                    disabled>
+
+                    <span class="btn-text">Spin with 50 Points</span>
+
+                    <span class="btn-loader" id="pointsLoader" style="display:none">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                    </span>
+                </button>
+
             </div>
 
-            <button class="spin-btn" id="spinBtn" disabled>
-                <span class="btn-text">Spin Now</span>
-                <span class="btn-loader" id="btnLoader" style="display:none">
-                    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                </span>
-            </button>
-            <p class="spin-footnote">Points spent on spins are not refundable. Rewards are credited automatically.</p>
+            <p class="spin-cost-note" id="spinCostNote">
+                Checking your available spins...
+            </p>
+
+            <p class="spin-footnote">
+                Each Points spin costs 50 Points. Rewards are credited automatically.
+            </p>
+
         </section>
 
-        <section class="result-panel" id="resultPanel" style="display:none" aria-live="polite">
-            <div class="result-inner">
-                <div class="confetti-row" id="confettiRow">✨</div>
-                <p class="result-eyebrow">Your reward</p>
-                <div class="result-discount" id="resultReward"></div>
-                <p class="result-desc" id="resultDescription"></p>
-            </div>
-        </section>
-
+        <!-- Spin history -->
         <section class="history-section" id="historySection" style="display:none">
-            <h2 class="history-title">Recent Spin History</h2>
+
+            <div class="history-heading">
+                <h2 class="history-title">Latest 10 Spins</h2>
+
+                <button
+                    class="history-close"
+                    id="historyClose"
+                    type="button"
+                    aria-label="Close history">
+                    ×
+                </button>
+            </div>
+
             <div class="history-list" id="historyList"></div>
+
         </section>
     </main>
 
+    <!-- Centered reward message -->
+    <div class="reward-overlay" id="rewardOverlay" aria-hidden="true">
+
+        <div
+            class="reward-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rewardTitle">
+
+            <div class="confetti-row" id="confettiRow">✨</div>
+
+            <p class="result-eyebrow" id="rewardTitle">Your reward</p>
+
+            <div class="result-discount" id="resultReward"></div>
+
+            <p class="result-desc" id="resultDescription"></p>
+
+            <button class="popup-btn" id="rewardClose" type="button">
+                Continue
+            </button>
+
+        </div>
+    </div>
+
+    <!-- General popup -->
     <div class="spin-popup-overlay" id="spinPopup">
-        <div class="spin-popup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+
+        <div
+            class="spin-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="popupTitle">
+
             <div class="popup-icon" id="popupIcon"></div>
+
             <h3 class="popup-title" id="popupTitle"></h3>
+
             <p class="popup-msg" id="popupMsg"></p>
+
             <button class="popup-btn" id="popupClose" type="button"></button>
+
         </div>
     </div>
 
@@ -122,6 +207,7 @@
             <span>|</span>
             <a href="/contact.html">Contact</a>
         </div>
+
         <p class="footer-copy">© 2026 Luso Esports. All rights reserved.</p>
     </footer>
 
