@@ -711,3 +711,39 @@ body {
 .spin-btn.is-loading .btn-text {
   display: none;
 }
+
+/* Spin history popup modal */
+
+.history-section {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1200;
+
+    width: min(500px, calc(100vw - 32px));
+    max-height: 80vh;
+    overflow-y: auto;
+
+    background: #12121a;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 22px;
+    padding: 26px;
+
+    box-shadow:
+        0 0 0 100vmax rgba(0,0,0,0.78),
+        0 20px 70px rgba(0,0,0,0.5);
+
+    animation: historyPopupIn 0.25s ease;
+}
+
+@keyframes historyPopupIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -46%) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}

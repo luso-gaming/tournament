@@ -541,10 +541,7 @@ async function toggleHistory(show) {
 
       historyToggle.setAttribute('aria-expanded', 'true');
 
-      historySection.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest'
-      });
+    
 
     } catch (error) {
 
