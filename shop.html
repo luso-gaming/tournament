@@ -3,33 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spin & Win – Luso Esports</title>
-    <meta name="description" content="Spin the wheel and win discounts on your BGMI tournament entry fee at Luso Esports.">
-    <meta name="keywords" content="Luso Esports, BGMI tournament, spin wheel, discount, esports India">
+    <title>Coin Spinner – Luso Esports</title>
+    <meta name="description" content="Use your Luso Points to spin the Coin Spinner and earn points, bonus spins, or Ruby rewards.">
+    <meta name="keywords" content="Luso Esports, Coin Spinner, BGMI esports, Luso Points, rewards">
     <meta name="author" content="Luso Esports">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://www.lusoesports.in/spin.html">
 
-    <!-- OPEN GRAPH -->
-    <meta property="og:title" content="Spin & Win – Luso Esports">
-    <meta property="og:description" content="Spin the wheel and win up to 50% off your tournament entry fee.">
+    <meta property="og:title" content="Coin Spinner – Luso Esports">
+    <meta property="og:description" content="Spin the Luso Coin Spinner and earn in-platform rewards.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.lusoesports.in/spin.html">
     <meta property="og:image" content="https://www.lusoesports.in/assets/og-image.jpg">
-    <meta property="og:image:type" content="image/png">
 
-    <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon.png">
-
-    <!-- PAGE CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/sidebar.css">
     <link rel="stylesheet" href="css/shop.css">
 
-    <!-- Google Ads -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4966566597501065" crossorigin="anonymous"></script>
-
-    <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7S91PP8ZTL"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -39,88 +30,88 @@
     </script>
 </head>
 <body>
-
-    <!-- SIDEBAR -->
     <div id="sidebar-container"></div>
 
-    <!-- MAIN CONTENT -->
     <main class="spin-page">
-
-        <!-- SPIN CARD -->
         <section class="spin-card">
-
             <div class="card-header">
-                <p class="card-eyebrow">Limited time offer</p>
-                <h1 class="card-title">Spin & Win</h1>
-                <p class="card-sub">Win up to <strong>50% off</strong> your tournament point</p>
+                <p class="card-eyebrow">Luso rewards</p>
+                <h1 class="card-title">Coin Spinner</h1>
+                <p class="card-sub">Use your earned Points to spin and win platform rewards.</p>
             </div>
 
-            <!-- SPINS COUNTER -->
-            <div class="spins-badge" id="spinsBadge">
-                <span class="spins-icon">🎯</span>
-                <span id="spinsText">Checking spins...</span>
+            <div class="balance-grid" aria-live="polite">
+                <div class="balance-card">
+                    <span class="balance-label">Points</span>
+                    <strong id="pointsBalance">—</strong>
+                </div>
+                <div class="balance-card">
+                    <span class="balance-label">Rubies</span>
+                    <strong id="rubiesBalance">—</strong>
+                </div>
             </div>
 
-            <!-- WHEEL -->
+            <div class="spins-grid" aria-live="polite">
+                <div class="spin-count-card">
+                    <span>Weekly spins</span>
+                    <strong id="weeklySpinsText">—</strong>
+                </div>
+                <div class="spin-count-card">
+                    <span>Bonus spins</span>
+                    <strong id="bonusSpinsText">—</strong>
+                </div>
+            </div>
+
             <div class="wheel-area">
                 <div class="wheel-glow"></div>
-                <div class="pointer-wrap">
-                    <div class="pointer"></div>
-                </div>
-                <canvas id="wheelCanvas" width="320" height="320"></canvas>
+                <div class="pointer-wrap"><div class="pointer"></div></div>
+                <canvas id="wheelCanvas" width="320" height="320" aria-label="Coin Spinner reward wheel"></canvas>
                 <div class="wheel-center"></div>
             </div>
 
-            <!-- SPIN BUTTON -->
-            <button class="spin-btn" id="spinBtn">
+            <div class="spin-controls">
+                <label for="spinSource">Choose spin type</label>
+                <select id="spinSource" class="spin-source" disabled>
+                    <option value="weekly">Weekly free spin</option>
+                    <option value="bonus">Bonus spin</option>
+                    <option value="points">Use 50 Points</option>
+                </select>
+                <p class="spin-cost-note" id="spinCostNote">Checking your available spins...</p>
+            </div>
+
+            <button class="spin-btn" id="spinBtn" disabled>
                 <span class="btn-text">Spin Now</span>
                 <span class="btn-loader" id="btnLoader" style="display:none">
                     <span class="dot"></span><span class="dot"></span><span class="dot"></span>
                 </span>
             </button>
-
+            <p class="spin-footnote">Points spent on spins are not refundable. Rewards are credited automatically.</p>
         </section>
 
-        <!-- RESULT PANEL -->
-        <section class="result-panel" id="resultPanel" style="display:none">
+        <section class="result-panel" id="resultPanel" style="display:none" aria-live="polite">
             <div class="result-inner">
-                <div class="confetti-row" id="confettiRow"></div>
-                <p class="result-eyebrow">You won</p>
-                <div class="result-discount" id="resultDiscount"></div>
-                <p class="result-desc">Use this coupon when registering for any tournament</p>
-                <div class="coupon-box">
-                    <span class="coupon-code" id="couponCode"></span>
-                    <button class="copy-btn" id="copyBtn" title="Copy code">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <rect x="9" y="9" width="13" height="13" rx="2"/>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                        </svg>
-                    </button>
-                </div>
-                <p class="copy-confirm" id="copyConfirm" style="display:none">✓ Copied to clipboard</p>
-                <p class="result-expires">Coupon expires in 30 days</p>
+                <div class="confetti-row" id="confettiRow">✨</div>
+                <p class="result-eyebrow">Your reward</p>
+                <div class="result-discount" id="resultReward"></div>
+                <p class="result-desc" id="resultDescription"></p>
             </div>
         </section>
 
-        <!-- COUPON HISTORY -->
         <section class="history-section" id="historySection" style="display:none">
-            <h2 class="history-title">Your Coupons</h2>
+            <h2 class="history-title">Recent Spin History</h2>
             <div class="history-list" id="historyList"></div>
         </section>
-
     </main>
 
-    <!-- POPUP OVERLAY -->
     <div class="spin-popup-overlay" id="spinPopup">
-        <div class="spin-popup">
+        <div class="spin-popup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
             <div class="popup-icon" id="popupIcon"></div>
             <h3 class="popup-title" id="popupTitle"></h3>
             <p class="popup-msg" id="popupMsg"></p>
-            <button class="popup-btn" id="popupClose"></button>
+            <button class="popup-btn" id="popupClose" type="button"></button>
         </div>
     </div>
 
-    <!-- FOOTER -->
     <footer>
         <div class="footer-links">
             <a href="/about.html">About Us</a>
@@ -134,12 +125,10 @@
         <p class="footer-copy">© 2026 Luso Esports. All rights reserved.</p>
     </footer>
 
-    <!-- SCRIPTS — same order as your other pages -->
     <script type="module" src="js/sidebar.js"></script>
     <script type="module" src="js/sidebar-loader.js"></script>
     <script type="module" src="js/shop.js"></script>
     <script type="module" src="/js/auth.js"></script>
     <script type="module" src="/js/auth-ui.js"></script>
-
 </body>
 </html>

@@ -524,3 +524,54 @@ hr {
   .page-title { font-size: 13px; }
   .dashboard { padding: 16px 12px 48px; }
 }
+
+
+/* Profile Notifications */
+.profile-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 99999;
+  min-width: 280px;
+  max-width: 380px;
+  padding: 15px 18px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  animation: notificationSlide 0.3s ease;
+}
+
+.profile-notification.success {
+  background: #15803d;
+}
+
+.profile-notification.error {
+  background: #dc2626;
+}
+
+.profile-notification.warning {
+  background: #d97706;
+}
+
+@keyframes notificationSlide {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-notification {
+    left: 15px;
+    right: 15px;
+    top: 15px;
+    min-width: unset;
+    max-width: unset;
+  }
+}
