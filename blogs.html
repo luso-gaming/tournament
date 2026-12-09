@@ -154,100 +154,154 @@
         <h1 class="blog-title">Latest Articles</h1>
         <p class="blog-sub">BGMI tips, esports guides, and gaming strategies for Indian competitors</p>
       </div>
-      <div class="blog-count">15 Articles</div>
+      <div class="blog-count" id="blogCount">21 Articles</div>
     </div>
 
-    <!-- FEATURED + GRID -->
-    <div class="blog-grid">
+    <!--
+      ══ ALL BLOG CARDS ══
+      HOW TO ADD A NEW BLOG: copy any card below, paste it anywhere inside this container,
+      and set its data-date="YYYY-MM-DD". The script at the bottom sorts every card by date
+      (newest first), makes the newest one the featured card, puts the next 6 in the top grid,
+      and the rest under "More Articles". The order you paste it in does not matter.
+      (If JavaScript is disabled, all cards are simply shown in the order written here.)
+    -->
+    <div class="blog-standard-grid" id="allBlogs">
 
-      <!-- FEATURE CARD (blog 1) -->
-      <a href="blogs/bgmi-tournament-tips.html" class="blog-feature">
-        <div class="bf-img-wrap">
-          <img src="assets/blog1.webp" loading="lazy" alt="BGMI Tournament Tips">
-        </div>
-        <div class="bf-body">
-          <div class="bf-tag">Strategy · Featured</div>
-          <h2 class="bf-title">How to Win BGMI Tournaments Like a Pro</h2>
-          <p class="bf-desc">Learn top strategies, landing tips, and pro-level gameplay techniques that separate winners from the rest of the lobby.</p>
-          <div class="bf-cta">Read Full Article <span>→</span></div>
+      <!-- ── NEW BLOGS (December 2026) ── -->
+
+      <a href="blogs/bgmi-team-roles-explained.html" class="blog-card" data-date="2026-12-09">
+        <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="BGMI Team Roles Explained"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Team</div>
+          <h3 class="bc-title">BGMI Team Roles Explained: IGL, Fragger, Support and Scout</h3>
+          <p class="bc-desc">Learn what each squad role does and how to find the one that suits you.</p>
+          <div class="bc-read">Read More →</div>
         </div>
       </a>
 
-      <!-- SMALL CARDS grid (blogs 2–7) -->
-      <div class="blog-small-grid">
+      <a href="blogs/become-bgmi-caster.html" class="blog-card" data-date="2026-12-08">
+        <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="How to Become a BGMI Caster"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Career</div>
+          <h3 class="bc-title">How to Become a BGMI Caster: Skills, Equipment and First Steps</h3>
+          <p class="bc-desc">A practical starting guide for anyone who wants to commentate on BGMI matches.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-        <a href="blogs/best-sensitivity-settings.html" class="blog-card">
-          <div class="bc-img"><img src="assets/blog2.webp" loading="lazy" alt="Sensitivity Settings"></div>
-          <div class="bc-body">
-            <div class="bc-tag">Settings</div>
-            <h3 class="bc-title">Best Sensitivity Settings for BGMI (2026)</h3>
-            <p class="bc-desc">Improve your aim and recoil control with the best settings.</p>
-            <div class="bc-read">Read More →</div>
-          </div>
-        </a>
+      <a href="blogs/bgmi-drop-locations-rotations.html" class="blog-card" data-date="2026-12-07">
+        <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="BGMI Drop Locations and Rotations"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Strategy</div>
+          <h3 class="bc-title">Best BGMI Drop Locations and Rotation Strategies for Competitive Play</h3>
+          <p class="bc-desc">Plan your landings and rotations like a competitive team.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-        <a href="blogs/top-10-esports-mistakes.html" class="blog-card">
-          <div class="bc-img"><img src="assets/blog3.webp" loading="lazy" alt="Esports Mistakes"></div>
-          <div class="bc-body">
-            <div class="bc-tag">Mindset</div>
-            <h3 class="bc-title">Top 10 Mistakes New Esports Players Make</h3>
-            <p class="bc-desc">Avoid common mistakes and improve faster in competitive gaming.</p>
-            <div class="bc-read">Read More →</div>
-          </div>
-        </a>
+      <a href="blogs/bgmi-sensitivity-settings-guide.html" class="blog-card" data-date="2026-12-06">
+        <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="BGMI Sensitivity Settings Explained"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Settings</div>
+          <h3 class="bc-title">BGMI Sensitivity Settings Explained: How to Find Your Perfect Setup</h3>
+          <p class="bc-desc">Understand what each setting does and build a setup that fits your playstyle.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-        <a href="blogs/grow-esports-without-team.html" class="blog-card">
-          <div class="bc-img"><img src="assets/blog4.webp" loading="lazy" alt="Grow Esports"></div>
-          <div class="bc-body">
-            <div class="bc-tag">Career</div>
-            <h3 class="bc-title">How to Grow in Esports Without a Team</h3>
-            <p class="bc-desc">Build your skills and get noticed even as a solo player.</p>
-            <div class="bc-read">Read More →</div>
-          </div>
-        </a>
+      <a href="blogs/run-bgmi-scrim-lobby.html" class="blog-card" data-date="2026-12-05">
+        <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="How to Run a BGMI Scrim Lobby"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Organizing</div>
+          <h3 class="bc-title">How to Run a BGMI Scrim Lobby: Slots, Points and Rules for Beginners</h3>
+          <p class="bc-desc">A beginner-friendly guide to organizing BGMI scrims with proper slots, points and rules.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-        <a href="blogs/erangel-landing-spots.html" class="blog-card">
-          <div class="bc-img"><img src="assets/blog5.webp" loading="lazy" alt="Erangel Landing Spots"></div>
-          <div class="bc-body">
-            <div class="bc-tag">Map Guide</div>
-            <h3 class="bc-title">Best Landing Spots in Erangel for Rank Push</h3>
-            <p class="bc-desc">Choose the best drop locations for survival and rank push.</p>
-            <div class="bc-read">Read More →</div>
-          </div>
-        </a>
+      <a href="blogs/differ-rooms.html" class="blog-card" data-date="2026-12-04">
+        <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="BGMI Room Cards Explained"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Rooms</div>
+          <h3 class="bc-title">BGMI Free Room vs Advanced Room vs Esports Room Card</h3>
+          <p class="bc-desc">Understand the difference between BGMI room cards and choose the right one.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-        <a href="blogs/earn-money-bgmi.html" class="blog-card">
-          <div class="bc-img"><img src="assets/blog6.webp" loading="lazy" alt="Earn Money BGMI"></div>
-          <div class="bc-body">
-            <div class="bc-tag">Income</div>
-            <h3 class="bc-title">How to Earn Money from BGMI Tournaments</h3>
-            <p class="bc-desc">Learn how to turn your gaming skills into real income.</p>
-            <div class="bc-read">Read More →</div>
-          </div>
-        </a>
+      <!-- ── EXISTING BLOGS (replace the data-date values with each blog's real publish date) ── -->
 
-        <a href="blogs/improve-aim-mobile-gaming.html" class="blog-card">
-          <div class="bc-img"><img src="assets/blog7.webp" loading="lazy" alt="Improve Aim"></div>
-          <div class="bc-body">
-            <div class="bc-tag">Skills</div>
-            <h3 class="bc-title">Tips to Improve Aim in Mobile Gaming</h3>
-            <p class="bc-desc">Master recoil, tracking, and accuracy like a pro player.</p>
-            <div class="bc-read">Read More →</div>
-          </div>
-        </a>
+      <a href="blogs/bgmi-tournament-tips.html" class="blog-card" data-date="2026-04-30">
+        <div class="bc-img"><img src="assets/blog1.webp" loading="lazy" alt="BGMI Tournament Tips"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Strategy</div>
+          <h3 class="bc-title">How to Win BGMI Tournaments Like a Pro</h3>
+          <p class="bc-desc">Learn top strategies, landing tips, and pro-level gameplay techniques that separate winners from the rest of the lobby.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-      </div><!-- /blog-small-grid -->
-    </div><!-- /blog-grid -->
+      <a href="blogs/best-sensitivity-settings.html" class="blog-card" data-date="2026-04-29">
+        <div class="bc-img"><img src="assets/blog2.webp" loading="lazy" alt="Sensitivity Settings"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Settings</div>
+          <h3 class="bc-title">Best Sensitivity Settings for BGMI (2026)</h3>
+          <p class="bc-desc">Improve your aim and recoil control with the best settings.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-    <!-- DIVIDER LABEL -->
-    <div class="section-divider">
-      <span class="sd-label">More Articles</span>
-    </div>
+      <a href="blogs/top-10-esports-mistakes.html" class="blog-card" data-date="2026-04-28">
+        <div class="bc-img"><img src="assets/blog3.webp" loading="lazy" alt="Esports Mistakes"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Mindset</div>
+          <h3 class="bc-title">Top 10 Mistakes New Esports Players Make</h3>
+          <p class="bc-desc">Avoid common mistakes and improve faster in competitive gaming.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-    <!-- REST OF BLOGS (8–15) — standard 3-col grid -->
-    <div class="blog-standard-grid">
+      <a href="blogs/grow-esports-without-team.html" class="blog-card" data-date="2026-04-27">
+        <div class="bc-img"><img src="assets/blog4.webp" loading="lazy" alt="Grow Esports"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Career</div>
+          <h3 class="bc-title">How to Grow in Esports Without a Team</h3>
+          <p class="bc-desc">Build your skills and get noticed even as a solo player.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
 
-      <a href="blogs/best-devices-bgmi-under-20000.html" class="blog-card">
+      <a href="blogs/erangel-landing-spots.html" class="blog-card" data-date="2026-04-26">
+        <div class="bc-img"><img src="assets/blog5.webp" loading="lazy" alt="Erangel Landing Spots"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Map Guide</div>
+          <h3 class="bc-title">Best Landing Spots in Erangel for Rank Push</h3>
+          <p class="bc-desc">Choose the best drop locations for survival and rank push.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
+
+      <a href="blogs/earn-money-bgmi.html" class="blog-card" data-date="2026-04-25">
+        <div class="bc-img"><img src="assets/blog6.webp" loading="lazy" alt="Earn Money BGMI"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Income</div>
+          <h3 class="bc-title">How to Earn Money from BGMI Tournaments</h3>
+          <p class="bc-desc">Learn how to turn your gaming skills into real income.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
+
+      <a href="blogs/improve-aim-mobile-gaming.html" class="blog-card" data-date="2026-04-24">
+        <div class="bc-img"><img src="assets/blog7.webp" loading="lazy" alt="Improve Aim"></div>
+        <div class="bc-body">
+          <div class="bc-tag">Skills</div>
+          <h3 class="bc-title">Tips to Improve Aim in Mobile Gaming</h3>
+          <p class="bc-desc">Master recoil, tracking, and accuracy like a pro player.</p>
+          <div class="bc-read">Read More →</div>
+        </div>
+      </a>
+
+      <a href="blogs/best-devices-bgmi-under-20000.html" class="blog-card" data-date="2026-04-23">
         <div class="bc-img"><img src="assets/blog8.webp" loading="lazy" alt="Best Devices BGMI"></div>
         <div class="bc-body">
           <div class="bc-tag">Gear</div>
@@ -257,7 +311,7 @@
         </div>
       </a>
 
-      <a href="blogs/solo-vs-squad.html" class="blog-card">
+      <a href="blogs/solo-vs-squad.html" class="blog-card" data-date="2026-04-22">
         <div class="bc-img"><img src="assets/blog9.webp" loading="lazy" alt="Solo vs Squad"></div>
         <div class="bc-body">
           <div class="bc-tag">Modes</div>
@@ -267,7 +321,7 @@
         </div>
       </a>
 
-      <a href="blogs/build-gaming-team.html" class="blog-card">
+      <a href="blogs/build-gaming-team.html" class="blog-card" data-date="2026-04-21">
         <div class="bc-img"><img src="assets/blog10.webp" loading="lazy" alt="Build Gaming Team"></div>
         <div class="bc-body">
           <div class="bc-tag">Team</div>
@@ -277,7 +331,7 @@
         </div>
       </a>
 
-      <a href="blogs/tournament-rules.html" class="blog-card">
+      <a href="blogs/tournament-rules.html" class="blog-card" data-date="2026-04-20">
         <div class="bc-img"><img src="assets/blog11.webp" loading="lazy" alt="Tournament Rules"></div>
         <div class="bc-body">
           <div class="bc-tag">Rules</div>
@@ -287,7 +341,7 @@
         </div>
       </a>
 
-      <a href="blogs/avoid-cheating-bans.html" class="blog-card">
+      <a href="blogs/avoid-cheating-bans.html" class="blog-card" data-date="2026-04-19">
         <div class="bc-img"><img src="assets/blog12.webp" loading="lazy" alt="Avoid Cheating Bans"></div>
         <div class="bc-body">
           <div class="bc-tag">Safety</div>
@@ -297,7 +351,7 @@
         </div>
       </a>
 
-      <a href="blogs/esports-career-india.html" class="blog-card">
+      <a href="blogs/esports-career-india.html" class="blog-card" data-date="2026-04-18">
         <div class="bc-img"><img src="assets/blog13.webp" loading="lazy" alt="Esports Career India"></div>
         <div class="bc-body">
           <div class="bc-tag">Career</div>
@@ -307,7 +361,7 @@
         </div>
       </a>
 
-      <a href="blogs/stream-bgmi-youtube.html" class="blog-card">
+      <a href="blogs/stream-bgmi-youtube.html" class="blog-card" data-date="2026-04-17">
         <div class="bc-img"><img src="assets/blog14.webp" loading="lazy" alt="Stream BGMI YouTube"></div>
         <div class="bc-body">
           <div class="bc-tag">Streaming</div>
@@ -317,7 +371,7 @@
         </div>
       </a>
 
-      <a href="blogs/best-gaming-apps.html" class="blog-card">
+      <a href="blogs/best-gaming-apps.html" class="blog-card" data-date="2026-04-16">
         <div class="bc-img"><img src="assets/blog15.webp" loading="lazy" alt="Best Gaming Apps"></div>
         <div class="bc-body">
           <div class="bc-tag">Apps</div>
@@ -327,7 +381,7 @@
         </div>
       </a>
 
-    </div><!-- /blog-standard-grid -->
+    </div><!-- /allBlogs -->
 
     <!-- DISCLAIMER -->
     <div class="disclaimer">
@@ -400,6 +454,79 @@
 
     goTo(0);
     startAuto();
+
+    // ── Sort blogs by date (newest first) and build the layout ──
+    (function buildBlogLayout() {
+      const source = document.getElementById('allBlogs');
+      if (!source) return;
+
+      const cards = Array.from(source.querySelectorAll('.blog-card'));
+      if (!cards.length) return;
+
+      // Newest first. Cards with the same date keep the order written in the HTML.
+      const time = c => {
+        const t = Date.parse(c.dataset.date);
+        return isNaN(t) ? 0 : t;
+      };
+      cards.sort((a, b) => time(b) - time(a));
+
+      const count = document.getElementById('blogCount');
+      if (count) count.textContent = cards.length + ' Articles';
+
+      function make(tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+
+      // Featured card is built from the newest blog card
+      const first   = cards[0];
+      const img     = first.querySelector('img');
+      const feature = make('a', 'blog-feature');
+      feature.href  = first.getAttribute('href');
+
+      const imgWrap = make('div', 'bf-img-wrap');
+      const fImg    = document.createElement('img');
+      fImg.src      = img.getAttribute('src');
+      fImg.alt      = img.getAttribute('alt');
+      fImg.loading  = 'lazy';
+      imgWrap.appendChild(fImg);
+
+      const body = make('div', 'bf-body');
+      body.appendChild(make('div', 'bf-tag', first.querySelector('.bc-tag').textContent + ' · Featured'));
+      body.appendChild(make('h2', 'bf-title', first.querySelector('.bc-title').textContent));
+      body.appendChild(make('p', 'bf-desc', first.querySelector('.bc-desc').textContent));
+      const cta = make('div', 'bf-cta', 'Read Full Article ');
+      cta.appendChild(make('span', '', '→'));
+      body.appendChild(cta);
+
+      feature.appendChild(imgWrap);
+      feature.appendChild(body);
+
+      // Next 6 go in the top grid, the rest stay in "More Articles"
+      const grid      = make('div', 'blog-grid');
+      const smallGrid = make('div', 'blog-small-grid');
+      cards.slice(1, 7).forEach(c => smallGrid.appendChild(c));
+      grid.appendChild(feature);
+      grid.appendChild(smallGrid);
+
+      const rest = cards.slice(7);
+      rest.forEach(c => source.appendChild(c));
+
+      source.parentNode.insertBefore(grid, source);
+
+      if (rest.length) {
+        const divider = make('div', 'section-divider');
+        divider.appendChild(make('span', 'sd-label', 'More Articles'));
+        source.parentNode.insertBefore(divider, source);
+      } else {
+        source.remove();
+      }
+
+      // The original first card is now shown as the feature card
+      first.remove();
+    })();
 
     // ── Scroll reveal ──
     const revObs = new IntersectionObserver(entries => {
