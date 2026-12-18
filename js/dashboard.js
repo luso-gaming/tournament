@@ -1,21 +1,25 @@
 
 import { supabase } from "./supabase.js";
 
-/* AUTH CHECK */
+/* =========================
+   AUTH CHECK
+========================= */
 
-const { data: { session } } = await supabase.auth.getSession();
+const { data: { session }, error: sessionError } =
+  await supabase.auth.getSession();
 
-if (!session) {
+if (sessionError || !session) {
   window.location.href = "/login.html";
   throw new Error("User is not authenticated");
 }
 
 const userId = session.user.id;
 
-/* PROFILE NOTIFICATIONS */
+/* =========================
+   NOTIFICATIONS
+========================= */
 
 function showNotification(message, type = "success") {
-  // Remove an existing notification
   document.querySelectorAll(".profile-notification")
     .forEach(notification => notification.remove());
 
@@ -36,12 +40,25 @@ function showNotification(message, type = "success") {
   }, 4000);
 }
 
-document.getElementById("userEmail").textContent = session.user.email;
+/* =========================
+   USER INFORMATION
+========================= */
 
-document.getElementById("userName").textContent =
-  session.user.user_metadata?.full_name || "Not provided";
+const userEmail = document.getElementById("userEmail");
+const userName = document.getElementById("userName");
 
-/* LOAD PROFILE DATA */
+if (userEmail) {
+  userEmail.textContent = session.user.email || "Not provided";
+}
+
+if (userName) {
+  userName.textContent =
+    session.user.user_metadata?.full_name || "Not provided";
+}
+
+/* =========================
+   LOAD PROFILE DATA
+========================= */
 
 let lastUpdateDate = null;
 
@@ -60,48 +77,80 @@ async function loadProfile() {
     .single();
 
   if (error) {
-    console.error("Profile loading error:", error);
-    showNotification("Failed to load your profile. Please refresh the page.", "error");
-    return;
+    console.error("Profile loading error:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint
+    });
+
+    showNotification(
+      "Failed to load your profile. Please refresh the page.",
+      "error"
+    );
+
+    return false;
   }
 
-  if (!data) return;
+  if (!data) {
+    console.error("No profile record found for:", userId);
 
-  document.getElementById("dashboardAvatar").src =
-    session.user.user_metadata?.avatar_url ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(session.user.email)}`;
+    showNotification(
+      "Your profile record could not be found.",
+      "error"
+    );
 
-  document.getElementById("userName").textContent =
-    session.user.user_metadata?.full_name || "Not provided";
+    return false;
+  }
 
-  document.getElementById("userEmail").textContent =
-    session.user.email;
+  const avatar = document.getElementById("dashboardAvatar");
 
-  document.getElementById("userTeam").textContent =
-    data.team_name || "Not set";
+  if (avatar) {
+    avatar.src =
+      session.user.user_metadata?.avatar_url ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(session.user.email || "User")}`;
+  }
 
-  document.getElementById("userIgn").textContent =
-    data.in_game_name || "Not set";
+  if (userName) {
+    userName.textContent =
+      session.user.user_metadata?.full_name || "Not provided";
+  }
 
-  document.getElementById("userPoints").innerText =
-    data.points || 0;
+  if (userEmail) {
+    userEmail.textContent = session.user.email || "Not provided";
+  }
+
+  const userTeam = document.getElementById("userTeam");
+  const userIgn = document.getElementById("userIgn");
+  const userPoints = document.getElementById("userPoints");
+
+  if (userTeam) {
+    userTeam.textContent = data.team_name || "Not set";
+  }
+
+  if (userIgn) {
+    userIgn.textContent = data.in_game_name || "Not set";
+  }
+
+  if (userPoints) {
+    userPoints.innerText = data.points || 0;
+  }
 
   const rank = data.rank || "Untrained 5";
   const rankPoints = data.rank_points || 0;
+
   const rankParts = rank.split(" ");
   const rankNumber = rankParts.pop() || "1";
   const rankName = rankParts.join(" ");
 
-  // Rank text
   const rankEl = document.getElementById("userRank");
 
   if (rankEl) {
     rankEl.innerText = rank;
   }
 
-  // Rank progress
   const progress = rankPoints % 100;
-  const percent = (progress / 100) * 100;
+  const percent = progress;
 
   const progressBar = document.getElementById("rankProgressBar");
 
@@ -119,37 +168,36 @@ async function loadProfile() {
   const color = getRankColor(rank);
   const textColor = getTextColor(color);
 
-  const stars = document.querySelectorAll(".rankStar");
-  const circles = document.querySelectorAll(".rankCircle");
-  const numbers = document.querySelectorAll(".rankNumber");
-
   if (rankEl) {
     rankEl.style.background = color;
   }
 
-  if (stars.length) {
-    stars.forEach(el => el.setAttribute("fill", color));
-  }
+  document.querySelectorAll(".rankStar").forEach(el => {
+    el.setAttribute("fill", color);
+  });
 
-  if (circles.length) {
-    circles.forEach(el => el.setAttribute("fill", color));
-  }
+  document.querySelectorAll(".rankCircle").forEach(el => {
+    el.setAttribute("fill", color);
+  });
 
-  if (numbers.length) {
-    numbers.forEach(el => {
-      el.textContent = rankNumber;
-      el.setAttribute("fill", textColor);
-    });
-  }
+  document.querySelectorAll(".rankNumber").forEach(el => {
+    el.textContent = rankNumber;
+    el.setAttribute("fill", textColor);
+  });
 
-  // Remove skeleton
   removeSkeleton("userName");
   removeSkeleton("userEmail");
   removeSkeleton("userTeam");
   removeSkeleton("userIgn");
 
   lastUpdateDate = data.last_name_update;
+
+  return true;
 }
+
+/* =========================
+   RANK COLORS
+========================= */
 
 function getRankColor(rank) {
   if (rank.includes("Bronze")) return "#cd7f32";
@@ -164,12 +212,19 @@ function getRankColor(rank) {
 }
 
 function getTextColor(bg) {
-  const darkColors = ["#3b82f6", "#a855f7", "#ff0000", "#64748b"];
+  const darkColors = [
+    "#3b82f6",
+    "#a855f7",
+    "#ff0000",
+    "#64748b"
+  ];
 
   return darkColors.includes(bg) ? "#fff" : "#000";
 }
 
-/* LOAD STATS DATA */
+/* =========================
+   LOAD MATCH STATISTICS
+========================= */
 
 async function loadStats() {
   const { data, error } = await supabase
@@ -177,17 +232,23 @@ async function loadStats() {
     .select("kills")
     .eq("user_id", userId);
 
-  console.log("Match Data:", data);
-
   if (error) {
-    console.error("Stats loading error:", error);
+    console.error("Stats loading error:", {
+      code: error.code,
+      message: error.message,
+      details: error.details
+    });
+
     return;
   }
+
+  console.log("Match Data:", data);
 
   if (!data || data.length === 0) {
     document.getElementById("userKills").innerText = 0;
     document.getElementById("userMatches").innerText = 0;
     document.getElementById("userKD").innerText = "0.00";
+
     return;
   }
 
@@ -195,7 +256,7 @@ async function loadStats() {
   const matches = data.length;
 
   data.forEach(row => {
-    totalKills += row.kills || 0;
+    totalKills += Number(row.kills) || 0;
   });
 
   const kd = (totalKills / matches).toFixed(2);
@@ -205,18 +266,27 @@ async function loadStats() {
   document.getElementById("userKD").innerText = kd;
 }
 
+/* =========================
+   INITIAL PAGE LOAD
+========================= */
+
 await loadProfile();
 await loadStats();
 
-/* EDIT / SAVE LOGIC */
+/* =========================
+   EDIT / SAVE PROFILE
+========================= */
 
 const editBtn = document.getElementById("editProfileBtn");
 const teamSpan = document.getElementById("userTeam");
 const ignSpan = document.getElementById("userIgn");
+
 const teamInput = document.getElementById("teamInput");
 const ignInput = document.getElementById("ignInput");
 
 let editMode = false;
+
+/* VALIDATION */
 
 function validateInput(team, ign) {
   if (!team || !ign) {
@@ -244,16 +314,24 @@ function validateInput(team, ign) {
   return null;
 }
 
+/* =========================
+   EDIT BUTTON
+========================= */
+
 if (editBtn) {
   editBtn.addEventListener("click", async () => {
 
+    /* ENTER EDIT MODE */
+
     if (!editMode) {
 
-      // 14-DAY COOLDOWN CHECK
+      // 14-day cooldown check
       if (lastUpdateDate) {
         const last = new Date(lastUpdateDate);
         const now = new Date();
-        const diffDays = (now - last) / (1000 * 60 * 60 * 24);
+
+        const diffDays =
+          (now - last) / (1000 * 60 * 60 * 24);
 
         if (diffDays < 14) {
           const remainingDays = Math.ceil(14 - diffDays);
@@ -267,17 +345,18 @@ if (editBtn) {
         }
       }
 
-      // Enter edit mode
       editMode = true;
       editBtn.textContent = "Save";
 
-      teamInput.value = teamSpan.textContent === "Not set"
-        ? ""
-        : teamSpan.textContent;
+      teamInput.value =
+        teamSpan.textContent === "Not set"
+          ? ""
+          : teamSpan.textContent;
 
-      ignInput.value = ignSpan.textContent === "Not set"
-        ? ""
-        : ignSpan.textContent;
+      ignInput.value =
+        ignSpan.textContent === "Not set"
+          ? ""
+          : ignSpan.textContent;
 
       teamSpan.classList.add("hidden");
       ignSpan.classList.add("hidden");
@@ -285,100 +364,145 @@ if (editBtn) {
       teamInput.classList.remove("hidden");
       ignInput.classList.remove("hidden");
 
-    } else {
+      return;
+    }
 
-      const newTeam = teamInput.value.trim();
-      const newIgn = ignInput.value.trim();
+    /* SAVE PROFILE */
 
-      // Validate input
-      const validationError = validateInput(newTeam, newIgn);
+    const newTeam = teamInput.value.trim();
+    const newIgn = ignInput.value.trim();
 
-      if (validationError) {
-        showNotification(validationError, "error");
-        return;
-      }
+    // Validate input
+    const validationError = validateInput(newTeam, newIgn);
 
-      // Check duplicate team name
-      const { data: existingTeam, error: checkError } = await supabase
+    if (validationError) {
+      showNotification(validationError, "error");
+      return;
+    }
+
+    // Prevent unnecessary update
+    if (
+      newTeam === teamSpan.textContent &&
+      newIgn === ignSpan.textContent
+    ) {
+      showNotification("No changes were made.", "warning");
+      return;
+    }
+
+    // Check duplicate team name
+    const { data: existingTeam, error: checkError } =
+      await supabase
         .from("profiles")
         .select("id")
         .eq("team_name", newTeam)
         .neq("id", userId)
         .maybeSingle();
 
-      if (checkError) {
-        console.error("Team name check error:", checkError);
+    if (checkError) {
+      console.error("Team name check error:", {
+        code: checkError.code,
+        message: checkError.message,
+        details: checkError.details,
+        hint: checkError.hint
+      });
 
+      showNotification(
+        "Unable to verify team name. Please try again.",
+        "error"
+      );
+
+      return;
+    }
+
+    if (existingTeam) {
+      showNotification(
+        "This team name is already taken. Please choose another one.",
+        "warning"
+      );
+
+      return;
+    }
+
+    // Start update
+    editBtn.disabled = true;
+    editBtn.textContent = "Saving...";
+
+    console.log("Starting profile update:", {
+      userId,
+      newTeam,
+      newIgn
+    });
+
+    const { data: updatedRows, error } = await supabase
+      .from("profiles")
+      .update({
+        team_name: newTeam,
+        in_game_name: newIgn
+      })
+      .eq("id", userId)
+      .select("id, team_name, in_game_name, last_name_update");
+
+    editBtn.disabled = false;
+
+    // Handle database error
+    if (error) {
+      console.error("Profile update error:", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint
+      });
+
+      if (error.message?.toLowerCase().includes("14 days")) {
         showNotification(
-          "Unable to verify team name. Please try again.",
-          "error"
+          "You can change your team name or IGN only once every 14 days.",
+          "warning"
         );
-
-        return;
-      }
-
-      if (existingTeam) {
+      } else if (error.code === "23505") {
         showNotification(
           "This team name is already taken. Please choose another one.",
           "warning"
         );
-
-        return;
+      } else {
+        showNotification(
+          `Profile update failed: ${error.message}`,
+          "error"
+        );
       }
 
-      // Update profile
-      editBtn.disabled = true;
-      editBtn.textContent = "Saving...";
+      editBtn.textContent = "Save";
+      return;
+    }
 
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          team_name: newTeam,
-          in_game_name: newIgn
-        })
-        .eq("id", userId);
+    // Verify updated rows
+    if (!updatedRows || updatedRows.length !== 1) {
+      console.error("Profile update affected no rows:", updatedRows);
 
-      editBtn.disabled = false;
+      showNotification(
+        "No profile was updated. Check your account permissions or profile record.",
+        "error"
+      );
 
-      if (error) {
-        console.error("Profile update error:", error);
+      editBtn.textContent = "Save";
+      return;
+    }
 
-        if (
-          error.message &&
-          error.message.toLowerCase().includes("14 days")
-        ) {
-          showNotification(
-            "You can change your team name or IGN only once every 14 days.",
-            "warning"
-          );
-        } else if (error.code === "23505") {
-          showNotification(
-            "This team name is already taken. Please choose another one.",
-            "warning"
-          );
-        } else {
-          showNotification(
-            "We couldn't update your profile. Please try again.",
-            "error"
-          );
-        }
+    console.log("Profile successfully updated:", updatedRows[0]);
 
-        editBtn.textContent = "Save";
-        return;
-      }
+    // Exit edit mode
+    editMode = false;
+    editBtn.textContent = "Edit Profile";
 
-      // Exit edit mode
-      editMode = false;
-      editBtn.textContent = "Edit Profile";
+    teamSpan.classList.remove("hidden");
+    ignSpan.classList.remove("hidden");
 
-      teamSpan.classList.remove("hidden");
-      ignSpan.classList.remove("hidden");
+    teamInput.classList.add("hidden");
+    ignInput.classList.add("hidden");
 
-      teamInput.classList.add("hidden");
-      ignInput.classList.add("hidden");
+    // Reload actual database values
+    const refreshed = await loadProfile();
 
-      await loadProfile();
-
+    if (refreshed) {
       showNotification(
         "Your profile has been updated successfully!",
         "success"
@@ -387,7 +511,9 @@ if (editBtn) {
   });
 }
 
-/* REMOVE SKELETON */
+/* =========================
+   REMOVE SKELETON
+========================= */
 
 function removeSkeleton(id) {
   const element = document.getElementById(id);
@@ -397,22 +523,35 @@ function removeSkeleton(id) {
   }
 }
 
-/* BACK BUTTON */
+/* =========================
+   BACK BUTTON
+========================= */
 
 document.getElementById("backBtn")
   ?.addEventListener("click", () => {
     window.history.back();
   });
 
-/* LOGOUT */
+/* =========================
+   LOGOUT
+========================= */
 
 document.getElementById("logoutBtn")
   ?.addEventListener("click", async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Logout error:", error);
+      showNotification("Unable to log out. Please try again.", "error");
+      return;
+    }
+
     window.location.href = "/index.html";
   });
 
-/* TAB SWITCH */
+/* =========================
+   TAB SWITCH
+========================= */
 
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -425,7 +564,9 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 
     btn.classList.add("active");
 
-    const targetTab = document.getElementById(btn.dataset.tab + "Tab");
+    const targetTab = document.getElementById(
+      btn.dataset.tab + "Tab"
+    );
 
     if (targetTab) {
       targetTab.classList.add("active");
