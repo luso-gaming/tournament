@@ -747,3 +747,27 @@ body {
         transform: translate(-50%, -50%) scale(1);
     }
 }
+
+/* =====================
+   TC COIN ANIMATION
+===================== */
+
+.tc-balance-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.tc-balance-display strong {
+    min-width: 0;
+}
+
+.tc-balance-display .loader {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transform: translateZ(1px);
+}

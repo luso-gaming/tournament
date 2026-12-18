@@ -575,3 +575,62 @@ hr {
     max-width: unset;
   }
 }
+
+/* =====================
+   TC COIN ANIMATION
+===================== */
+
+.tc-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tc-display h2 {
+  margin: 0;
+}
+
+.tc-display .loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateZ(1px);
+}
+
+.tc-display .loader::after {
+  content: 'TC';
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 16px;
+  font-size: 8px;
+  font-weight: bold;
+  background: #FFD700;
+  color: #DAA520;
+  border: 3px double;
+  box-sizing: border-box;
+  box-shadow: 2px 2px 2px 1px rgba(0, 0, 0, .1);
+  animation: coin-flip 123s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+@keyframes coin-flip {
+  0%, 100% {
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5);
+  }
+
+  0% {
+    transform: rotateY(0deg);
+  }
+
+  50% {
+    transform: rotateY(1800deg);
+    animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1);
+  }
+
+  100% {
+    transform: rotateY(3600deg);
+  }
+}
