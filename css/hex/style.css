@@ -1,0 +1,528 @@
+:root {
+    /* Color Palette - vivid saturated like reference */
+    --orange-main: #ff8800; --orange-light: #ffaa33; --orange-dark: #cc5500; --orange-side: #994400;
+    --blue-main: #1155ff;   --blue-light: #4488ff;   --blue-dark: #0033cc;   --blue-side: #002299;
+    --green-main: #22cc22;  --green-light: #55ee55;  --green-dark: #119911;  --green-side: #0a6600;
+    --purple-main: #9922ee; --purple-light: #bb55ff; --purple-dark: #6611bb; --purple-side: #440088;
+    --yellow-main: #ffcc00; --yellow-light: #ffee55; --yellow-dark: #cc9900; --yellow-side: #996600;
+    --red-main: #ee1111;    --red-light: #ff4444;    --red-dark: #bb0000;    --red-side: #880000;
+
+    --color-empty: #2a2f3d;
+    --color-empty-border: #3a4055;
+
+    --bg-dark: #0f172a;
+    --text-light: #f8fafc;
+
+    /* Flat-top hex clip path */
+    --hex-clip: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+
+    --hex-width: 104px;
+    --hex-height: 90px;
+
+    --anim-speed: 0.3s;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    background: radial-gradient(circle at 50% 30%, #1a2040, #050810);
+    color: var(--text-light);
+    overflow: hidden;
+    touch-action: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100vw;
+}
+
+#app-container {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: 900px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ── Header ── */
+#top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 20px 10px;
+    z-index: 10;
+}
+
+.stat-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 8px 20px;
+    min-width: 90px;
+}
+
+.stat-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #8899bb;
+    text-transform: uppercase;
+}
+
+.stat-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+}
+
+.icon-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.icon-btn:active {
+    transform: scale(0.88);
+    background: rgba(255,255,255,0.18);
+}
+
+/* ── Game Area ── */
+#game-area {
+    flex: 1;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* Flat view — NO perspective tilt */
+}
+
+#grid-container {
+    position: relative;
+    --slot-rot: 0deg;
+    /* Flat top-down — no rotateX tilt */
+    transform: rotateZ(0deg);
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Rotation Buttons */
+.rotate-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.7);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 1.4rem;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.2s;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.rotate-btn:active {
+    background: rgba(255,255,255,0.18);
+    transform: translateY(-50%) scale(0.9);
+}
+#btn-rotate-left  { left: 6px; }
+#btn-rotate-right { right: 6px; }
+
+/* ── Hex Slots ── */
+.hex-slot {
+    position: absolute;
+    width: var(--hex-width);
+    height: var(--hex-height);
+    transform-origin: center center;
+    margin-left: calc(var(--hex-width) / -2);
+    margin-top: calc(var(--hex-height) / -2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transform: rotate(var(--slot-rot));
+    transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), filter 0.2s;
+}
+
+/* Empty slot background */
+.hex-slot::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-empty);
+    clip-path: var(--hex-clip);
+    /* Dark border effect via box-shadow isn't possible with clip-path, use outline trick */
+    transition: background-color 0.3s;
+    pointer-events: none;
+}
+
+/* Slot border — slightly larger shape behind */
+.hex-slot::after {
+    content: '';
+    position: absolute;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    background-color: var(--color-empty-border);
+    clip-path: var(--hex-clip);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Drag feedback */
+.hex-slot.slot-closest::before {
+    background-color: rgba(120, 180, 255, 0.35);
+}
+.hex-slot.slot-closest {
+    filter: drop-shadow(0 0 10px rgba(100, 180, 255, 0.9));
+    transform: rotate(var(--slot-rot)) scale(1.06);
+    z-index: 50;
+}
+.hex-slot.slot-valid::before {
+    background-color: rgba(255,255,255,0.08);
+}
+
+@keyframes pulseGlow {
+    0%, 100% { filter: drop-shadow(0 0 6px rgba(100, 180, 255, 0.5)); }
+    50%       { filter: drop-shadow(0 0 16px rgba(100, 180, 255, 1)); }
+}
+.hex-slot.slot-closest {
+    animation: pulseGlow 0.75s ease-in-out infinite;
+}
+
+/* ── Hex Stacks & Tiles ── */
+.hex-stack {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+.hex-slot > .hex-stack {
+    pointer-events: none;
+}
+
+.hex-tile {
+    position: absolute;
+    width: var(--hex-width);
+    height: var(--hex-height);
+    transition: transform var(--anim-speed) ease-in-out, opacity var(--anim-speed);
+}
+
+/* 3 layers: side face (bot), darker mid bevel, bright top face */
+.hex-top, .hex-mid, .hex-bot {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    clip-path: var(--hex-clip);
+}
+
+.hex-bot {
+    /* The thick side/shadow — offset down to create depth illusion */
+    top: 10px;
+    z-index: 1;
+}
+
+.hex-mid {
+    /* Bevel / edge highlight */
+    top: 5px;
+    z-index: 2;
+}
+
+.hex-top {
+    top: 0;
+    z-index: 3;
+    /* Shiny gloss effect */
+    box-shadow: inset 0 3px 12px rgba(255,255,255,0.45),
+                inset 0 -4px 8px rgba(0,0,0,0.2);
+}
+
+/* Gold emblem on top face */
+.hex-top::after {
+    content: '✦';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 22px;
+    color: rgba(255, 220, 80, 0.85);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 10;
+    line-height: 1;
+}
+
+/* Per-color styling */
+.tile-orange .hex-top { background: radial-gradient(ellipse at 50% 30%, var(--orange-light), var(--orange-main)); }
+.tile-orange .hex-mid { background: var(--orange-dark); }
+.tile-orange .hex-bot { background: var(--orange-side); }
+
+.tile-blue .hex-top { background: radial-gradient(ellipse at 50% 30%, var(--blue-light), var(--blue-main)); }
+.tile-blue .hex-mid { background: var(--blue-dark); }
+.tile-blue .hex-bot { background: var(--blue-side); }
+
+.tile-green .hex-top { background: radial-gradient(ellipse at 50% 30%, var(--green-light), var(--green-main)); }
+.tile-green .hex-mid { background: var(--green-dark); }
+.tile-green .hex-bot { background: var(--green-side); }
+
+.tile-purple .hex-top { background: radial-gradient(ellipse at 50% 30%, var(--purple-light), var(--purple-main)); }
+.tile-purple .hex-mid { background: var(--purple-dark); }
+.tile-purple .hex-bot { background: var(--purple-side); }
+
+.tile-yellow .hex-top { background: radial-gradient(ellipse at 50% 30%, var(--yellow-light), var(--yellow-main)); }
+.tile-yellow .hex-mid { background: var(--yellow-dark); }
+.tile-yellow .hex-bot { background: var(--yellow-side); }
+
+.tile-red .hex-top { background: radial-gradient(ellipse at 50% 30%, var(--red-light), var(--red-main)); }
+.tile-red .hex-mid { background: var(--red-dark); }
+.tile-red .hex-bot { background: var(--red-side); }
+
+/* ── Bottom Dock ── */
+#bottom-dock {
+    padding: 16px 20px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    z-index: 10;
+}
+
+#dock-slots {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 16px 10px 20px;
+}
+
+.dock-slot {
+    position: relative;
+    width: var(--hex-width);
+    height: calc(var(--hex-height) + 60px);
+    overflow: visible;
+    display: flex;
+    align-items: flex-end;
+}
+
+/* Draggable Stack */
+.draggable-stack {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    z-index: 100;
+    pointer-events: auto !important;
+    touch-action: none;
+    transform: scale(0.82);
+    transform-origin: bottom center;
+    transition: transform 0.15s;
+}
+.draggable-stack.dragging {
+    cursor: grabbing;
+    z-index: 9999;
+    transform: scale(1.05);
+    filter: drop-shadow(0 10px 24px rgba(0,0,0,0.7));
+    transition: none;
+}
+
+/* Primary Button */
+.primary-btn {
+    background: linear-gradient(135deg, #1a6fff, #0044cc);
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 14px 32px;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(0, 100, 255, 0.45);
+    transition: transform 0.15s, box-shadow 0.15s;
+    width: 85%;
+    max-width: 320px;
+    letter-spacing: 0.5px;
+}
+.primary-btn:active {
+    transform: scale(0.96);
+    box-shadow: 0 2px 10px rgba(0, 100, 255, 0.4);
+}
+.large-btn {
+    font-size: 1.2rem;
+    padding: 16px 40px;
+}
+
+/* ── Overlays ── */
+.overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    backdrop-filter: blur(6px);
+    opacity: 1;
+    transition: opacity 0.3s;
+}
+.overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.glass-panel {
+    background: rgba(20, 30, 55, 0.9);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 28px;
+    padding: 44px;
+    text-align: center;
+    box-shadow: 0 24px 50px rgba(0,0,0,0.6);
+    transform: translateY(0);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.overlay.hidden .glass-panel {
+    transform: translateY(50px);
+}
+
+.glass-panel h2 {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    background: linear-gradient(to right, #fff, #94a3b8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+.glass-panel p {
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+    color: #cbd5e1;
+}
+
+/* ── Floating Text ── */
+#floating-text-container {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+.floating-text {
+    position: absolute;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #ffdd44;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    animation: floatUp 1s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatUp {
+    0%   { transform: translate(-50%, 0) scale(0.5); opacity: 0; }
+    20%  { transform: translate(-50%, -20px) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%, -70px) scale(1); opacity: 0; }
+}
+
+/* ── Animations ── */
+@keyframes blastOut {
+    0%   { transform: scale(1); opacity: 1; }
+    50%  { transform: scale(1.4); opacity: 0.8; }
+    100% { transform: scale(0); opacity: 0; }
+}
+.blast-anim {
+    animation: blastOut 0.4s ease-out forwards;
+}
+
+/* ── Toast ── */
+.toast-notification {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(0, 100, 255, 0.92);
+    color: white;
+    padding: 12px 28px;
+    border-radius: 22px;
+    font-weight: 700;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.toast-notification.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+#goal-display { font-size: 0.9rem; color: #cbd5e1; }
+#powerups { display: flex; gap: 10px; }
+.power-btn { background: #1e293b; color: #fff; border: 1px solid #475569; border-radius: 20px; padding: 8px 12px; font: 600 0.8rem 'Outfit', sans-serif; cursor: pointer; }
+.power-btn.active { background: #b45309; border-color: #fbbf24; }
+#bottom-dock { gap: 10px; padding-bottom: 16px; }
+
+/* Fit the screen */
+body { height: 100dvh; }
+#top-bar { padding: 10px 20px 6px; }
+#game-area { min-height: 0; }
+#grid-container { flex-shrink: 0; transition: none; }
+.dock-slot { height: calc(var(--hex-height) + 20px); }
+#dock-slots { padding: 8px 10px 14px; }
+#bottom-dock { padding: 6px 20px 12px; gap: 8px; }
+.primary-btn { padding: 10px 32px; }
+
+/* Keep stacks inside their own cell */
+.hex-slot > .hex-stack { transform: scale(0.86); }
+.hex-top[data-count]::after { content: attr(data-count); color: #fff; font-weight: 800; }
+
+/* 3D honeycomb: thick side wall, raised rim, sunken cell */
+.hex-slot { filter: drop-shadow(0 5px 0 #262c45) drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
+.hex-slot::after {
+    width: 100%; height: 100%;
+    background: linear-gradient(180deg, #8b97c4, #4a5378 55%, #353c5c);
+}
+.hex-slot::before {
+    transform: scale(0.9);
+    background: linear-gradient(180deg, #0b0e19, #1d2236 40%, #39415f);
+}
+.hex-slot.slot-valid::before { background: linear-gradient(180deg, #151b30, #2c3554 40%, #4b567c); }
+.hex-slot.slot-closest::before { background: rgba(120, 180, 255, 0.55); }
+
+/* 3D board: DOM cells stay only for drop and tap detection */
+.board-canvas { position: absolute; left: -12px; top: -12px; pointer-events: none; }
+#grid-container.three .hex-slot { height: 76px; margin-top: -38px; filter: none; animation: none; }
+#grid-container.three .hex-slot::before,
+#grid-container.three .hex-slot::after,
+#grid-container.three .hex-stack { display: none; }
+
+#board-full-overlay .primary-btn { display: block; width: 100%; margin-top: 10px; }

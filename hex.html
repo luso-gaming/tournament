@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Hexa Stack Puzzle</title>
+    <link rel="stylesheet" href="css/hex/style.css">
+    <!-- Modern Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app-container">
+        <!-- Top Bar UI -->
+        <header id="top-bar">
+            <div class="stat-box">
+                <span class="stat-label">SCORE</span>
+                <span class="stat-value" id="score-display">0</span>
+            </div>
+            <div class="controls">
+                <button id="btn-audio" class="icon-btn" aria-label="Toggle Audio">🔊</button>
+                <button id="btn-restart" class="icon-btn" aria-label="Restart Game">🔄</button>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">COINS</span>
+                <span class="stat-value" id="coin-display">0</span>
+            </div>
+        </header>
+
+        <!-- Main Game Area -->
+        <main id="game-area">
+            <div id="grid-container">
+                <!-- Grid slots will be generated here -->
+            </div>
+        </main>
+
+        <!-- Bottom Dock -->
+        <footer id="bottom-dock">
+            <p id="goal-display"></p>
+            <div id="powerups">
+                <button id="btn-hammer" class="power-btn">🔨 Remove stack (10 coins)</button>
+                <button id="btn-refresh" class="power-btn">🎲 New stacks (5 coins)</button>
+            </div>
+            <div id="dock-slots">
+                <div class="dock-slot" id="dock-0"></div>
+                <div class="dock-slot" id="dock-1"></div>
+                <div class="dock-slot" id="dock-2"></div>
+            </div>
+            <button id="btn-save-exit" class="primary-btn">Save & Exit</button>
+        </footer>
+
+        <!-- Overlays -->
+        <div id="game-over-overlay" class="overlay hidden">
+            <div class="overlay-content glass-panel">
+                <h2>Out of Moves!</h2>
+                <p>Final Score: <span id="final-score">0</span></p>
+                <button id="btn-play-again" class="primary-btn large-btn">Restart from Level 1</button>
+            </div>
+        </div>
+        
+        <div id="board-full-overlay" class="overlay hidden">
+            <div class="overlay-content glass-panel">
+                <h2>Board Full!</h2>
+                <p>Use coins to remove a stack, or restart the game.</p>
+                <button id="btn-use-coins" class="primary-btn large-btn">Remove a stack (10 coins)</button>
+                <button id="btn-full-restart" class="primary-btn large-btn">Restart Game</button>
+            </div>
+        </div>
+
+        <!-- Floating Text Container -->
+        <div id="floating-text-container"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/hex/config.js"></script>
+    <script src="js/hex/hexMath.js"></script>
+    <script src="js/hex/audio.js"></script>
+    <script src="js/hex/grid.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+    <script src="js/hex/grid3d.js"></script>
+    <script src="js/hex/ui.js"></script>
+    <script src="js/hex/input.js"></script>
+    <script src="js/hex/game.js"></script>
+</body>
+</html>
