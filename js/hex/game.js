@@ -35,6 +35,7 @@ class Game {
             this.ui.showToast('Tap a stack to remove it');
         });
         document.getElementById('btn-full-restart').addEventListener('click', () => this.restart());
+        document.getElementById('btn-continue').addEventListener('click', () => this.hideLevelPopup());
         document.getElementById('btn-hammer').addEventListener('click', () => this.toggleHammer());
         document.getElementById('btn-refresh').addEventListener('click', () => this.refreshDock());
         document.getElementById('grid-container').addEventListener('click', (e) => this.useHammer(e));
@@ -63,6 +64,21 @@ class Game {
 
     showFullPopup(show) {
         document.getElementById('board-full-overlay').classList.toggle('hidden', !show);
+    }
+
+    showLevelPopup() {
+        const n = this.completedLevel;
+        if (!n) return;
+        this.completedLevel = null;
+        document.getElementById('level-title').textContent = `Level ${n} Clear!`;
+        document.getElementById('level-reward').textContent =
+            `You have earned ${n * 2} coins.`;
+        document.getElementById('level-overlay').classList.remove('hidden');
+    }
+
+    hideLevelPopup() {
+        this.completedLevel = null;
+        document.getElementById('level-overlay').classList.add('hidden');
     }
 
     // --- Power-ups ---
@@ -115,9 +131,11 @@ class Game {
     countClear() {
         this.clears++;
         if (this.clears >= this.levelTarget()) {
+            // Reward: twice the level (level 4 gives 8 coins, level 10 gives 20)
+            this.ui.updateCoins(this.level * 2);
+            this.completedLevel = this.level;
             this.level++;
             this.clears = 0;
-            this.ui.showToast(`Level ${this.level}!`);
         }
         this.updateGoal();
     }
@@ -204,6 +222,7 @@ class Game {
         this.ui.reset();
         this.dockState = [null, null, null];
         this.showFullPopup(false);
+        this.hideLevelPopup();
         this.ui.populateDock(this.dockState);
         this.level = 1;
         this.clears = 0;
@@ -249,6 +268,7 @@ class Game {
             this.saveGame();
             
             this.isProcessing = false;
+            this.showLevelPopup();
             if (this.checkGameOver()) this.handleFullBoard();
             return true;
         }

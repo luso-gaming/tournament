@@ -10,7 +10,7 @@ const Config = {
     COLORS: ['orange', 'blue', 'green', 'purple', 'yellow', 'red'],
 
     SCORE_PER_CLEAR: 100,
-    COINS_PER_CLEAR: 1,
+    COINS_PER_CLEAR: 2,
     ANIM_SPEED_MS: 300,
 
     START_COLORS: 4,

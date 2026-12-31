@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
     <title>Hexa Stack Puzzle</title>
     <link rel="stylesheet" href="css/hex/style.css">
     <!-- Modern Google Font -->
@@ -63,6 +64,14 @@
                 <p>Use coins to remove a stack, or restart the game.</p>
                 <button id="btn-use-coins" class="primary-btn large-btn">Remove a stack (10 coins)</button>
                 <button id="btn-full-restart" class="primary-btn large-btn">Restart Game</button>
+            </div>
+        </div>
+
+        <div id="level-overlay" class="overlay hidden">
+            <div class="overlay-content glass-panel">
+                <h2 id="level-title"></h2>
+                <p id="level-reward"></p>
+                <button id="btn-continue" class="primary-btn large-btn">Continue</button>
             </div>
         </div>
 
